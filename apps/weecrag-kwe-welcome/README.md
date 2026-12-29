@@ -17,7 +17,7 @@ navigation and provides seven sections:
 - **Wallpapers** — clone/update TheBlackDon, LinuxGamerLife, and WeeCrag
   wallpaper repositories with git into `~/Pictures/Wallpapers/...`
 
-The current package release is **2.6.2-1**.
+The current package release is **2.6.4-1**.
 
 ## Naming
 
@@ -61,7 +61,7 @@ The browser list and icons are synced from LGL System Loadout 3.0.2-4 under
 its MIT license (`LICENSES/LGL-System-Loadout-MIT.txt`). Browser names and
 logos remain trademarks of their respective owners.
 
-Chromium-based: Vivaldi, Helium, Chromium, Microsoft Edge, Brave, Google
+Chromium-based: Vivaldi, Helium, Chromium, Microsoft Edge, Google
 Chrome.
 
 Mozilla-based: Firefox, LibreWolf, Waterfox, Zen, Floorp.
@@ -69,7 +69,7 @@ Mozilla-based: Firefox, LibreWolf, Waterfox, Zen, Floorp.
 Install sources mirror LGL System Loadout:
 
 - Fedora DNF: Firefox, Chromium
-- Vendor repos: Vivaldi, Brave, Microsoft Edge
+- Vendor repos: Vivaldi, Microsoft Edge
 - COPR: Helium (`imput/helium`)
 - Flatpak/Flathub: Google Chrome, LibreWolf, Waterfox, Zen, Floorp
 

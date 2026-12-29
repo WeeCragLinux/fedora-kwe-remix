@@ -100,6 +100,10 @@ headerbar {
 .wc-value {
   font-weight: 600;
   font-size: 0.95em;
+  min-height: 24px;
+  padding: 2px 0;
+  background-color: @wc_card_bg;
+  font-feature-settings: "tnum";
 }
 
 /* Generic buttons and entries: Kinetic Settings style */

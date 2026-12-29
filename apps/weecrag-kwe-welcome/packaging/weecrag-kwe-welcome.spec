@@ -1,5 +1,5 @@
 Name:           weecrag-kwe-welcome
-Version:        2.6.2
+Version:        2.6.4
 Release:        1%{?dist}
 Summary:        First-login welcome helper for Fedora KWE Remix
 
@@ -68,6 +68,13 @@ appstreamcli validate --no-net %{buildroot}%{_datadir}/metainfo/com.weecrag.kwe-
 %{_datadir}/icons/hicolor/scalable/actions/wc-*-symbolic.svg
 
 %changelog
+* Tue Dec 29 2026 WeeCrag - 2.6.4-1
+- Fix vertical clipping of the slider value numbers and repaint artifacts
+
+* Tue Dec 29 2026 WeeCrag - 2.6.3-1
+- Remove Brave from the browser list and bundled assets
+- Improve label wrapping so long text is not clipped
+
 * Tue Dec 29 2026 WeeCrag - 2.6.2-1
 - Update Updating Guide and help/README docs for signed GitHub Releases
   updates and KWE System Loadout; include weecrag-system-loadout in locks

@@ -37,7 +37,7 @@ the entry for users created during installation.
 - Installed RPM and Flatpak packages: LGL System Loadout and the selected
   browser, plus their dependencies and Flatpak runtime.
 - Repository configuration added for a selected browser's fixed upstream
-  source: Brave, Vivaldi, Microsoft Edge, Helium COPR, and the system Flathub
+  source: Vivaldi, Microsoft Edge, Helium COPR, and the system Flathub
   remote (adding Flatpak itself if absent).
 - DNF cache/history and Flatpak system installation state.
 - Autostart desktop entry and graphical desktop session.

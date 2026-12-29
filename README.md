@@ -156,7 +156,7 @@ opens on a Welcome landing screen with seven sections:
   version-locked remix packages, and the stock/OGC kernel split
 - **System Loadout** — installs `weecrag-system-loadout` on demand from the
   local remix DNF repository (and version-locks it), or opens it when installed
-- **First Browser** — 11 browser choices synced from LGL System Loadout
+- **First Browser** — 10 browser choices synced from LGL System Loadout
   3.0.2-4 with bundled icons, installs from the matching fixed source, and sets
   the default browser handler
 - **Wallpapers** — clones/updates TheBlackDon, LinuxGamerLife, and WeeCrag

@@ -11,7 +11,7 @@ namespace {
 void test_browser_allowlist() {
   using namespace weecrag;
   const auto& browsers = browser_catalog();
-  g_assert_cmpint(static_cast<int>(browsers.size()), ==, 11);
+  g_assert_cmpint(static_cast<int>(browsers.size()), ==, 10);
   std::set<std::string> ids;
   std::set<std::string> lgl_keys;
   int chromium_group = 0;
@@ -44,7 +44,7 @@ void test_browser_allowlist() {
       g_assert_false(browser.copr_project.empty());
     }
   }
-  g_assert_cmpint(chromium_group, ==, 6);
+  g_assert_cmpint(chromium_group, ==, 5);
   g_assert_cmpint(mozilla_group, ==, 5);
 
   const auto* firefox = find_browser("firefox");
@@ -61,6 +61,7 @@ void test_browser_allowlist() {
   const auto* helium = find_browser("helium");
   g_assert_nonnull(helium);
   g_assert_true(helium->source == BrowserSource::Copr);
+  g_assert_null(find_browser("brave"));
   g_assert_null(find_browser("internet-explorer"));
   g_assert_null(find_browser("steam"));
 }

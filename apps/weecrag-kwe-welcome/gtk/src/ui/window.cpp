@@ -375,6 +375,8 @@ void Window::build_sidebar() {
     auto* label = Gtk::make_managed<Gtk::Label>(title);
     label->set_halign(Gtk::Align::START);
     label->set_hexpand(true);
+    label->set_wrap(true);
+    label->set_wrap_mode(Pango::WrapMode::WORD_CHAR);
     row->append(*label);
     m_nav_list.append(*row);
     NavItem item;
@@ -409,6 +411,7 @@ void Window::build_sidebar() {
   m_nav_empty.set_margin_top(12);
   m_nav_empty.set_halign(Gtk::Align::CENTER);
   m_nav_empty.set_wrap(true);
+  m_nav_empty.set_wrap_mode(Pango::WrapMode::WORD_CHAR);
   m_nav_empty.set_visible(false);
   m_nav_list.append(m_nav_empty);
 
@@ -481,8 +484,11 @@ void Window::build_pages() {
   m_notice_revealer.set_halign(Gtk::Align::CENTER);
   m_notice_revealer.set_valign(Gtk::Align::END);
   m_notice_revealer.set_margin_bottom(16);
+  m_notice_revealer.set_margin_start(24);
+  m_notice_revealer.set_margin_end(24);
   m_notice_revealer.set_can_target(false);
   m_notice.set_wrap(true);
+  m_notice.set_wrap_mode(Pango::WrapMode::WORD_CHAR);
   m_notice.set_max_width_chars(80);
   m_notice.set_justify(Gtk::Justification::CENTER);
   m_notice.add_css_class("wc-notice");
@@ -524,6 +530,8 @@ Gtk::Box* Window::make_page_head(const std::string& title,
   auto* label = Gtk::make_managed<Gtk::Label>(title);
   label->add_css_class("wc-page-title");
   label->set_halign(Gtk::Align::START);
+  label->set_wrap(true);
+  label->set_wrap_mode(Pango::WrapMode::WORD_CHAR);
   text->append(*label);
   if (!subtitle.empty()) {
     auto* sub = Gtk::make_managed<Gtk::Label>(subtitle);
@@ -531,6 +539,7 @@ Gtk::Box* Window::make_page_head(const std::string& title,
     sub->add_css_class("small");
     sub->set_halign(Gtk::Align::START);
     sub->set_wrap(true);
+    sub->set_wrap_mode(Pango::WrapMode::WORD_CHAR);
     text->append(*sub);
   }
   head->append(*text);
@@ -551,6 +560,7 @@ void Window::build_welcome_page() {
   title->add_css_class("wc-welcome-title");
   title->set_halign(Gtk::Align::START);
   title->set_wrap(true);
+  title->set_wrap_mode(Pango::WrapMode::WORD_CHAR);
   hero->append(*title);
   auto* subtitle = Gtk::make_managed<Gtk::Label>(
       "Hello, " + get_display_name() +
@@ -559,6 +569,7 @@ void Window::build_welcome_page() {
   subtitle->add_css_class("muted");
   subtitle->set_halign(Gtk::Align::START);
   subtitle->set_wrap(true);
+  subtitle->set_wrap_mode(Pango::WrapMode::WORD_CHAR);
   hero->append(*subtitle);
 
   auto* chips = Gtk::make_managed<Gtk::Box>(Gtk::Orientation::HORIZONTAL, 6);
@@ -602,6 +613,7 @@ void Window::build_welcome_page() {
     desc->add_css_class("small");
     desc->set_halign(Gtk::Align::START);
     desc->set_wrap(true);
+    desc->set_wrap_mode(Pango::WrapMode::WORD_CHAR);
     text->append(*label);
     text->append(*desc);
     row->append(*text);
@@ -662,6 +674,7 @@ void Window::build_welcome_page() {
   footer->add_css_class("small");
   footer->set_halign(Gtk::Align::START);
   footer->set_wrap(true);
+  footer->set_wrap_mode(Pango::WrapMode::WORD_CHAR);
   page->append(*footer);
 
   m_stack.add(*page, "welcome");
@@ -694,6 +707,7 @@ void Window::build_tweaks_page() {
   description->add_css_class("small");
   description->set_halign(Gtk::Align::START);
   description->set_wrap(true);
+  description->set_wrap_mode(Pango::WrapMode::WORD_CHAR);
   text->append(*title);
   text->append(*description);
   row->append(*text);
@@ -712,25 +726,32 @@ void Window::build_tweaks_page() {
   m_downloads.set_tooltip_text("Maximum parallel DNF downloads (1–20)");
   m_downloads.signal_value_changed().connect([this] {
     m_downloads_value.set_text(std::to_string(static_cast<int>(m_downloads.get_value())));
+    m_downloads_value.queue_draw();
     update_primary_action();
   });
   scale_row->append(m_downloads);
   m_downloads_value.set_text(std::to_string(m_initial_downloads));
   m_downloads_value.add_css_class("wc-value");
   m_downloads_value.set_width_chars(2);
-  m_downloads_value.set_max_width_chars(2);
   m_downloads_value.set_xalign(1.0f);
+  m_downloads_value.set_yalign(0.5f);
   m_downloads_value.set_hexpand(false);
-  m_downloads_value.set_size_request(40, -1);
+  m_downloads_value.set_size_request(40, 24);
   m_downloads_value.set_halign(Gtk::Align::END);
+  m_downloads_value.set_valign(Gtk::Align::CENTER);
   scale_row->append(m_downloads_value);
   control->append(*scale_row);
   m_download_state.add_css_class("muted");
   m_download_state.add_css_class("small");
-  m_download_state.set_halign(Gtk::Align::END);
-  control->append(m_download_state);
+  m_download_state.set_hexpand(true);
+  m_download_state.set_halign(Gtk::Align::FILL);
+  m_download_state.set_xalign(1.0f);
+  m_download_state.set_wrap(true);
+  m_download_state.set_wrap_mode(Pango::WrapMode::WORD_CHAR);
+  m_download_state.set_justify(Gtk::Justification::RIGHT);
   row->append(*control);
   card->append(*row);
+  card->append(m_download_state);
 
   auto* note = Gtk::make_managed<Gtk::Label>(
       "Changes are staged on this page. Use Apply above to confirm and apply "
@@ -739,6 +760,7 @@ void Window::build_tweaks_page() {
   note->add_css_class("small");
   note->set_halign(Gtk::Align::START);
   note->set_wrap(true);
+  note->set_wrap_mode(Pango::WrapMode::WORD_CHAR);
   card->append(*note);
   page->append(*card);
 
@@ -760,6 +782,7 @@ void Window::build_repositories_page() {
   intro->add_css_class("small");
   intro->set_halign(Gtk::Align::START);
   intro->set_wrap(true);
+  intro->set_wrap_mode(Pango::WrapMode::WORD_CHAR);
   page->append(*intro);
 
   auto* card = Gtk::make_managed<Gtk::Box>(Gtk::Orientation::VERTICAL, 0);
@@ -794,6 +817,7 @@ void Window::build_repositories_page() {
     desc->add_css_class("small");
     desc->set_halign(Gtk::Align::START);
     desc->set_wrap(true);
+    desc->set_wrap_mode(Pango::WrapMode::WORD_CHAR);
     text->append(*name);
     text->append(*desc);
     row->append(*text);
@@ -858,6 +882,7 @@ void Window::build_update_page() {
   body->add_css_class("muted");
   body->set_halign(Gtk::Align::START);
   body->set_wrap(true);
+  body->set_wrap_mode(Pango::WrapMode::WORD_CHAR);
   card->append(*body);
   auto* guide_button = Gtk::make_managed<Gtk::Button>("Read the Updating Guide");
   guide_button->add_css_class("wc-small");
@@ -881,6 +906,7 @@ void Window::build_update_page() {
   note_body->add_css_class("muted");
   note_body->set_halign(Gtk::Align::START);
   note_body->set_wrap(true);
+  note_body->set_wrap_mode(Pango::WrapMode::WORD_CHAR);
   note->append(*note_body);
   page->append(*note);
 
@@ -899,6 +925,7 @@ void Window::add_guide_card(Gtk::Box& parent, const std::string& heading,
   label->add_css_class("muted");
   label->set_halign(Gtk::Align::START);
   label->set_wrap(true);
+  label->set_wrap_mode(Pango::WrapMode::WORD_CHAR);
   label->set_selectable(true);
   card->append(*label);
   parent.append(*card);
@@ -996,6 +1023,7 @@ void Window::build_lgl_page() {
   desc->add_css_class("muted");
   desc->set_halign(Gtk::Align::START);
   desc->set_wrap(true);
+  desc->set_wrap_mode(Pango::WrapMode::WORD_CHAR);
   text->append(*title);
   text->append(*desc);
   auto* chips = Gtk::make_managed<Gtk::Box>(Gtk::Orientation::HORIZONTAL, 6);
@@ -1024,6 +1052,7 @@ void Window::build_lgl_page() {
   info_body->add_css_class("muted");
   info_body->set_halign(Gtk::Align::START);
   info_body->set_wrap(true);
+  info_body->set_wrap_mode(Pango::WrapMode::WORD_CHAR);
   info->append(*info_body);
   page->append(*info);
 
@@ -1043,6 +1072,7 @@ void Window::build_browser_page() {
   intro->add_css_class("small");
   intro->set_halign(Gtk::Align::START);
   intro->set_wrap(true);
+  intro->set_wrap_mode(Pango::WrapMode::WORD_CHAR);
   page->append(*intro);
 
   const auto& browsers = browser_catalog();
@@ -1091,6 +1121,7 @@ void Window::build_browser_page() {
       desc->add_css_class("small");
       desc->set_halign(Gtk::Align::START);
       desc->set_wrap(true);
+      desc->set_wrap_mode(Pango::WrapMode::WORD_CHAR);
       text->append(*name);
       text->append(*desc);
       row->append(*text);
@@ -1126,6 +1157,7 @@ void Window::build_browser_page() {
   note->add_css_class("small");
   note->set_halign(Gtk::Align::START);
   note->set_wrap(true);
+  note->set_wrap_mode(Pango::WrapMode::WORD_CHAR);
   page->append(*note);
 
   m_stack.add(*page, "browser");
@@ -1146,6 +1178,7 @@ void Window::build_wallpapers_page() {
   intro->add_css_class("small");
   intro->set_halign(Gtk::Align::START);
   intro->set_wrap(true);
+  intro->set_wrap_mode(Pango::WrapMode::WORD_CHAR);
   page->append(*intro);
 
   auto* card = Gtk::make_managed<Gtk::Box>(Gtk::Orientation::VERTICAL, 0);
@@ -1180,11 +1213,13 @@ void Window::build_wallpapers_page() {
     desc->add_css_class("small");
     desc->set_halign(Gtk::Align::START);
     desc->set_wrap(true);
+    desc->set_wrap_mode(Pango::WrapMode::WORD_CHAR);
     auto* path = Gtk::make_managed<Gtk::Label>(source.url);
     path->add_css_class("muted");
     path->add_css_class("small");
     path->set_halign(Gtk::Align::START);
     path->set_wrap(true);
+    path->set_wrap_mode(Pango::WrapMode::WORD_CHAR);
     path->set_selectable(true);
     text->append(*name);
     text->append(*desc);
@@ -1242,6 +1277,8 @@ void Window::build_activity_bar() {
   auto* status_row = Gtk::make_managed<Gtk::Box>(Gtk::Orientation::HORIZONTAL, 8);
   m_progress_status.set_halign(Gtk::Align::START);
   m_progress_status.set_hexpand(true);
+  m_progress_status.set_wrap(true);
+  m_progress_status.set_wrap_mode(Pango::WrapMode::WORD_CHAR);
   m_progress_status.add_css_class("row-title");
   status_row->append(m_progress_status);
   m_activity_close.set_label("Hide");
@@ -1347,6 +1384,7 @@ void Window::select_browser(const std::string& browser_id) {
 void Window::update_primary_action() {
   const int target = static_cast<int>(m_downloads.get_value());
   m_downloads_value.set_text(std::to_string(target));
+  m_downloads_value.queue_draw();
   const bool downloads_changed = (target != m_initial_downloads);
   m_download_state.set_text(
       downloads_changed ? ("Current: " + std::to_string(m_initial_downloads) +

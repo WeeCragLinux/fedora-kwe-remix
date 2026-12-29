@@ -1,5 +1,17 @@
 # Changelog
 
+## 2.6.4 - 2026-12-29
+
+- Fix vertical clipping of the slider value numbers from 1–20.
+- Repaint the slider value background fully to avoid leftover digit artifacts.
+
+
+## 2.6.3 - 2026-12-29
+
+- Remove Brave from the browser list.
+- Improve label wrapping so long text, URLs and package names are not clipped.
+
+
 ## 2.6.2 - 2026-12-29
 
 - Update the Updating Guide and help/README documentation for signed GitHub
