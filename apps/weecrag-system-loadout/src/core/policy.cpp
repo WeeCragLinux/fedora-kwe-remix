@@ -72,6 +72,7 @@ const std::set<std::string> &allowedDownloadHosts()
     static const std::set<std::string> hosts{
         "brave-browser-rpm-release.s3.brave.com",
         "download1.rpmfusion.org",
+        "git.unom.io",
         "packages.microsoft.com",
         "repo.vivaldi.com",
     };

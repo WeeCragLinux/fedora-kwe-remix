@@ -232,6 +232,7 @@ void Window::buildBody()
     paned->set_end_child(*contentArea);
 
     m_notice.set_wrap(true);
+    m_notice.set_wrap_mode(Pango::WrapMode::WORD_CHAR);
     m_notice.set_max_width_chars(80);
     m_noticeBox.add_css_class("lo-notice");
     m_noticeBox.append(m_notice);
@@ -294,6 +295,8 @@ void Window::buildPages()
         auto *row = Gtk::make_managed<Gtk::ListBoxRow>();
         auto *rowLabel = label(m_stepList[index].title, "small");
         rowLabel->set_xalign(0.0f);
+        rowLabel->set_wrap(true);
+        rowLabel->set_wrap_mode(Pango::WrapMode::WORD_CHAR);
         row->set_child(*rowLabel);
         m_steps.append(*row);
     }

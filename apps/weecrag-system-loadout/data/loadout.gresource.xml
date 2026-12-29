@@ -65,8 +65,10 @@
     <file alias="icons/vlc.png">data/icons/vlc.png</file>
     <file alias="icons/vm-curator.png">data/icons/vm-curator.png</file>
     <file alias="icons/wine.svg">data/icons/wine.svg</file>
-    <file alias="icons/zed.png">data/icons/zed.png</file>
     <file alias="weecrag-system-loadout.png">packaging/icons/256x256/weecrag-system-loadout.png</file>
+    <file alias="icons/herdr.svg">data/icons/herdr.svg</file>
+    <file alias="icons/kdenlive.svg">data/icons/kdenlive.svg</file>
+    <file alias="icons/punktfunk.svg">data/icons/punktfunk.svg</file>
     <file alias="icons/lgl-luciole.svg">data/icons/lgl-luciole.svg</file>
   </gresource>
 </gresources>

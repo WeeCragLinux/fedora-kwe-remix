@@ -387,6 +387,24 @@ void installsTheAiCodingToolsAsTheUser()
     }
     g_assert_true(node);
     g_assert_true(piInstall);
+
+    Selection herdr;
+    herdr.set("development/herdr", true);
+    const auto herdrPlan = buildPlan(herdr, system, "/run/lgl-abc123");
+    bool herdrDownloaded = false;
+    bool herdrInstalled = false;
+    for (const auto &step : herdrPlan) {
+        if (step.id == "herdr_download")
+            herdrDownloaded = std::any_of(step.command.begin(), step.command.end(),
+                                          [](const auto &arg) {
+                                              return arg ==
+                                                     "https://releases.herdr.dev/app/install.sh";
+                                          });
+        if (step.id == "herdr_install")
+            herdrInstalled = step.local;
+    }
+    g_assert_true(herdrDownloaded);
+    g_assert_true(herdrInstalled);
 }
 
 void blocksPipxWithoutAResolvedUser()

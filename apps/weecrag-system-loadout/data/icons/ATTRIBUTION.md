@@ -34,9 +34,11 @@ to identify that application.
 | `podman.png` | Podman | containers/podman `logo/` | Apache-2.0; logo is a Red Hat trademark |
 | `tailscale.png` | Tailscale | tailscale.com favicon | Tailscale Inc. trademark |
 | `sunshine.png` | Sunshine | Flathub `dev.lizardbyte.app.Sunshine` | GPL-3.0 (LizardByte) |
-| `zed.png` | Zed | zed-industries/zed `crates/zed/resources` | GPL-3.0 / AGPL-3.0 (Zed Industries) |
 | `opencode.png` | opencode | opencode.ai favicon | opencode contributors |
 | `pi.png` | pi | pi.dev favicon | Earendil Inc. |
+| `herdr.svg` | Herdr Desktop App | herdrdev/herdr-app release archive | Apache-2.0 (Herdr contributors) |
+| `kdenlive.svg` | Kdenlive | Fedora kdenlive package `hicolor/scalable/apps` | GPL-2.0-or-later / KDE |
+| `punktfunk.svg` | Punktfunk | Punktfunk Fedora package `hicolor/scalable/apps` | MIT OR Apache-2.0 (Punktfunk contributors) |
 | `cachyos.png` | CachyOS | CachyOS GitHub avatar | CachyOS trademark |
 
 ## Additional application icons

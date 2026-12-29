@@ -92,6 +92,33 @@ void everyPageHasItems()
     }
 }
 
+
+void updatedCatalogueLayout()
+{
+    auto onPage = [](const std::string &key, const std::string &pageId) {
+        const auto *page = catalog::page(pageId);
+        if (!page)
+            return false;
+        for (const auto &section : page->sections)
+            for (const auto &item : section.items)
+                if (item.key == key)
+                    return true;
+        return false;
+    };
+
+    g_assert_nonnull(catalog::item("systools/punktfunk"));
+    g_assert_nonnull(catalog::item("development/herdr"));
+    g_assert_nonnull(catalog::item("content/kdenlive"));
+    g_assert_null(catalog::item("python/zed"));
+    g_assert_true(onPage("systools/punktfunk", "remote-access"));
+    g_assert_true(onPage("development/herdr", "development"));
+    g_assert_true(onPage("content/kdenlive", "content"));
+    g_assert_true(onPage("toolkit/lgl_games_launcher", "toolkit"));
+    g_assert_false(onPage("toolkit/lgl_games_launcher", "gaming"));
+    g_assert_true(onPage("toolkit/lgl_eacv2_checker", "toolkit"));
+    g_assert_false(onPage("toolkit/lgl_eacv2_checker", "gaming"));
+}
+
 void selectionStartsEmpty()
 {
     Selection selection;
@@ -129,6 +156,7 @@ int main(int argc, char **argv)
     g_test_add_func("/catalog/chained", reportsChainedRequirements);
     g_test_add_func("/catalog/essentials", essentialsHasChoicesAndWifi);
     g_test_add_func("/catalog/pages", everyPageHasItems);
+    g_test_add_func("/catalog/layout", updatedCatalogueLayout);
     g_test_add_func("/selection/empty", selectionStartsEmpty);
     g_test_add_func("/selection/keeps", selectionRemembersChoices);
     return g_test_run();

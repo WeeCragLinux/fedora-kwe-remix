@@ -15,6 +15,7 @@ InstallPage::InstallPage(Selection &selection, const SystemInfo &system, Notify 
     set_valign(Gtk::Align::FILL);
 
     m_status.set_wrap(true);
+    m_status.set_wrap_mode(Pango::WrapMode::WORD_CHAR);
     m_status.set_xalign(0.0f);
     m_status.set_text("Preparing…");
     append(m_status);
@@ -244,6 +245,7 @@ void InstallPage::addStepRow(const InstallStep &step)
     auto *description = Gtk::make_managed<Gtk::Label>(step.description);
     description->set_xalign(0.0f);
     description->set_wrap(true);
+    description->set_wrap_mode(Pango::WrapMode::WORD_CHAR);
     description->set_hexpand(true);
     line->append(*description);
 

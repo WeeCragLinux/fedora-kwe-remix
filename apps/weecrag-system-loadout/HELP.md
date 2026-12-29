@@ -60,11 +60,11 @@ system. After that you can move between steps freely, and your choices are kept.
 - **Repositories** - RPM Fusion Free and NonFree.
 - **Essentials** - any number of file managers and terminals, plus optional Wi-Fi support for laptops.
 - **System Tools** - command-line and desktop utilities, plus two system tweaks.
-- **Remote Access** - Moonlight, Sunshine, Parsec and Tailscale.
-- **Development Tools** - Python tooling, git, Zed, GitHub Desktop, opencode and Pi.
+- **Remote Access** - Moonlight, Sunshine, Parsec, Tailscale and Punktfunk.
+- **Development Tools** - Python tooling, git, GitHub Desktop, opencode, Pi and Herdr Desktop App.
 - **Multimedia & Codecs** - ffmpeg, GStreamer plugins and VLC.
-- **Content Creation** - OBS Studio, the Audacity 4.0.1 AppImage, yt-dlp, and
-  pointers to FilmCraft and SoundCraft through the ArtCraft launcher.
+- **Content Creation** - Audacity, Kdenlive, yt-dlp, OBS Studio and plugins, and the
+  ArtCraft launcher.
 - **GPU Drivers** - AMD driver packages. NVIDIA needs manual steps, which the
   step explains.
 - **Gaming** - launchers, compatibility tools, overlays and controller support.
@@ -74,7 +74,8 @@ system. After that you can move between steps freely, and your choices are kept.
 - **CachyOS Kernel** - an optional performance kernel. Secure Boot must be off.
   Selecting the kernel or its matching headers also enables the SELinux
   `domain_kernel_load_modules` boolean permanently.
-- **LGL Tool Kit** - small utilities from LinuxGamerLife.
+- **LGL Tool Kit** - small utilities from LinuxGamerLife, including LGL Games
+  Launcher and the LGL EAC v2 Checker.
 - **Review Selections** - the full list of steps that will run, and a disk check.
 - **Install Now** - review the plan, then choose Start Installation. Progress and output appear here.
 - **Setup Complete** - a summary, any failed steps, and the option to reboot.

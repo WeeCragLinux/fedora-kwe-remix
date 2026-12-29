@@ -21,6 +21,7 @@ void addLabel(Gtk::Box &box, const std::string &text, const char *cssClass)
 {
     auto *label = Gtk::make_managed<Gtk::Label>(text);
     label->set_wrap(true);
+    label->set_wrap_mode(Pango::WrapMode::WORD_CHAR);
     label->set_xalign(0.0f);
     if (cssClass)
         label->add_css_class(cssClass);
@@ -126,6 +127,7 @@ void ReviewPage::rebuild()
             "Nothing selected beyond the bootstrap tools. Go back and select items to install.");
         label->set_xalign(0.0f);
         label->set_wrap(true);
+        label->set_wrap_mode(Pango::WrapMode::WORD_CHAR);
         label->add_css_class("muted");
         row->set_child(*label);
         m_steps.append(*row);
@@ -146,6 +148,7 @@ void ReviewPage::rebuild()
         auto *description = Gtk::make_managed<Gtk::Label>(step.description);
         description->set_xalign(0.0f);
         description->set_wrap(true);
+        description->set_wrap_mode(Pango::WrapMode::WORD_CHAR);
         description->set_hexpand(true);
         line->append(*description);
         const bool blocked = !step.blockReason.empty();
@@ -161,6 +164,7 @@ void ReviewPage::rebuild()
             auto *reason = Gtk::make_managed<Gtk::Label>("Will not run: " + step.blockReason);
             reason->set_xalign(0.0f);
             reason->set_wrap(true);
+            reason->set_wrap_mode(Pango::WrapMode::WORD_CHAR);
             reason->set_margin_start(36);
             reason->add_css_class("muted");
             column->append(*reason);

@@ -122,11 +122,14 @@ void SelectPage::addNote(const catalog::Note &note)
 
     auto *title = Gtk::make_managed<Gtk::Label>(note.title);
     title->set_xalign(0.0f);
+    title->set_wrap(true);
+    title->set_wrap_mode(Pango::WrapMode::WORD_CHAR);
     title->add_css_class("section-label");
     card->append(*title);
 
     auto *text = Gtk::make_managed<Gtk::Label>(note.text);
     text->set_wrap(true);
+    text->set_wrap_mode(Pango::WrapMode::WORD_CHAR);
     text->set_xalign(0.0f);
     card->append(*text);
 
@@ -138,6 +141,8 @@ void SelectPage::addSection(const catalog::Section &section)
     if (!section.title.empty()) {
         auto *heading = Gtk::make_managed<Gtk::Label>(section.title);
         heading->set_xalign(0.0f);
+        heading->set_wrap(true);
+        heading->set_wrap_mode(Pango::WrapMode::WORD_CHAR);
         heading->add_css_class("section-title");
         heading->set_margin_top(8);
         append(*heading);
@@ -147,6 +152,7 @@ void SelectPage::addSection(const catalog::Section &section)
         auto *note = Gtk::make_managed<Gtk::Label>(section.note);
         note->set_xalign(0.0f);
         note->set_wrap(true);
+        note->set_wrap_mode(Pango::WrapMode::WORD_CHAR);
         note->add_css_class("muted");
         note->add_css_class("small");
         append(*note);
@@ -343,6 +349,7 @@ void SelectPage::updateWarnings()
             catalog::labelFor(entry.itemKey) + " needs " + catalog::labelFor(entry.requiredKey) +
             ", which is not selected.");
         text->set_wrap(true);
+        text->set_wrap_mode(Pango::WrapMode::WORD_CHAR);
         text->set_xalign(0.0f);
         text->set_hexpand(true);
         line->append(*text);

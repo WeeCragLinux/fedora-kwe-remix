@@ -13,6 +13,7 @@ void addLabel(Gtk::Box &box, const std::string &text, const char *cssClass)
 {
     auto *label = Gtk::make_managed<Gtk::Label>(text);
     label->set_wrap(true);
+    label->set_wrap_mode(Pango::WrapMode::WORD_CHAR);
     label->set_xalign(0.0f);
     if (cssClass)
         label->add_css_class(cssClass);
@@ -61,6 +62,7 @@ void UpdatePage::buildBody()
     append(*buttons);
 
     m_status.set_wrap(true);
+    m_status.set_wrap_mode(Pango::WrapMode::WORD_CHAR);
     m_status.set_xalign(0.0f);
     m_status.add_css_class("muted");
     append(m_status);
@@ -97,6 +99,7 @@ void UpdatePage::buildBody()
 
     m_kernelBox.set_visible(false);
     m_kernelLabel.set_wrap(true);
+    m_kernelLabel.set_wrap_mode(Pango::WrapMode::WORD_CHAR);
     m_kernelLabel.set_xalign(0.0f);
     m_kernelLabel.set_hexpand(true);
     m_kernelLabel.add_css_class("disk-banner");

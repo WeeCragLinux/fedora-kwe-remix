@@ -84,17 +84,17 @@ without a desktop environment needs one: Noctalia's built-in agent lives under
 | **Repositories** | RPM Fusion Free and NonFree |
 | **Essentials** | Any number of file managers (Dolphin, Nemo) and terminals (Konsole, Kitty, Foot, Ghostty), plus optional Wi-Fi support |
 | **System Tools** | btop, fastfetch, cmatrix, cbonsai, podman, tldr, distrobox, timeshift, Flatseal, plus two tweaks |
-| **Remote Access** | Parsec, Moonlight, Sunshine (Flatpak), Tailscale |
-| **Development Tools** | pip, pipx, git, Zed (Flatpak or the zed.dev build), GitHub Desktop, opencode, pi |
+| **Remote Access** | Parsec, Moonlight, Sunshine (Flatpak), Tailscale, Punktfunk |
+| **Development Tools** | pip, pipx, git, GitHub Desktop, opencode, pi, Herdr Desktop App |
 | **Multimedia** | ffmpeg, GStreamer plugins, VLC |
-| **Content Creation** | OBS Studio, Audacity 4.0.1 (AppImage), yt-dlp, FilmCraft and SoundCraft through the ArtCraft launcher |
+| **Content Creation** | Audacity, Kdenlive (Fedora), yt-dlp, OBS Studio and plugins, ArtCraft launcher |
 | **GPU Drivers** | AMD: Mesa, Vulkan, VA-API and firmware |
 | **Gaming** | Steam, Lutris, Wine, Protontricks, GOverlay, controller support, Heroic, Faugus, ProtonPlus, ProtonUp-Qt |
 | **Virtualisation** | virt-manager, libvirt, virt-install, virt-viewer, LGL VM Curator |
 | **Browsers** | Vivaldi, Helium, Chromium, Edge, Brave, Chrome · Firefox, LibreWolf, Waterfox, Zen, Floorp |
 | **Communication** | ArtCraft Launcher, Kate and KWrite, LibreOffice Calc and Writer, Discord, Telegram, Spotify, LGL CLIamp |
 | **CachyOS Kernel** | kernel-cachyos, kernel-cachyos-devel-matched |
-| **LGL Tool Kit** | Scheduler Manager, DNF Helper, Emoji Picker, Colour Picker, Power Profile Manager, Papercutter, Keychron Helper |
+| **LGL Tool Kit** | Scheduler Manager, DNF Helper, Emoji Picker, Colour Picker, Power Profile Manager, Papercutter, Keychron Helper, Games Launcher, EAC v2 Checker |
 | **Review Selections** | The complete plan and a disk-space check |
 | **Install Now** | Explicit Start Installation gate, progress, output, and per-step results |
 | **Setup Complete** | Summary, failed steps, and the reboot option |

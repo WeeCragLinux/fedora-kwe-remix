@@ -14,6 +14,7 @@ void addLabel(Gtk::Box &box, const std::string &text, const char *cssClass)
 {
     auto *label = Gtk::make_managed<Gtk::Label>(text);
     label->set_wrap(true);
+    label->set_wrap_mode(Pango::WrapMode::WORD_CHAR);
     label->set_xalign(0.0f);
     if (cssClass)
         label->add_css_class(cssClass);
@@ -272,6 +273,7 @@ void GpuPage::updateWarnings()
             catalog::labelFor(entry.itemKey) + " needs " + catalog::labelFor(entry.requiredKey) +
             ", which is not selected.");
         text->set_wrap(true);
+        text->set_wrap_mode(Pango::WrapMode::WORD_CHAR);
         text->set_xalign(0.0f);
         text->set_hexpand(true);
         line->append(*text);

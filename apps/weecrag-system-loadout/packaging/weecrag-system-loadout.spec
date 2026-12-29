@@ -1,5 +1,5 @@
 Name:           weecrag-system-loadout
-Version:        1.0.2
+Version:        1.0.3
 Release:        1%{?dist}
 Summary:        KWE System Loadout setup wizard for Fedora KWE Remix
 
@@ -95,6 +95,12 @@ fi
 %{_datadir}/icons/hicolor/256x256/apps/%{name}.png
 
 %changelog
+* Tue Dec 29 2026 WeeCrag - 1.0.3-1
+- Fix clipped card titles and descriptions; let wrapped labels break long words
+- Remove Zed from Development Tools
+- Add Herdr Desktop App, Kdenlive, and Punktfunk (Remote Access)
+- Move LGL Games Launcher and LGL EAC v2 Checker to the LGL Tool Kit tab
+
 * Tue Dec 29 2026 WeeCrag - 1.0.2-1
 - Install LGL-Luciole from the LGL Essentials COPR instead of LGL Toolkit
 

@@ -213,6 +213,18 @@
         </ul>
       </description>
     </release>
+    <release version="1.0.3" date="2026-12-29">
+      <description>
+        <p>Card text clipping fixed, catalogue updated with Herdr, Kdenlive and Punktfunk, and Zed removed.</p>
+        <ul>
+          <li>Card titles and descriptions wrap instead of being truncated</li>
+          <li>Herdr Desktop App added to Development Tools; Zed removed</li>
+          <li>Kdenlive added to Content Creation</li>
+          <li>Punktfunk added to Remote Access</li>
+          <li>LGL Games Launcher and LGL EAC v2 Checker moved to LGL Tool Kit</li>
+        </ul>
+      </description>
+    </release>
     <release version="1.0.3" date="2026-03-10">
       <description>
         <p>Packaging fix.</p>

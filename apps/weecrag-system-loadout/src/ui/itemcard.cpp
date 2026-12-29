@@ -387,7 +387,7 @@ ItemCard::ItemCard()
     : Gtk::Box(Gtk::Orientation::VERTICAL, 0)
 {
     add_css_class("item-card");
-    set_size_request(250, -1);
+    set_size_request(300, -1);
 
     auto *top = Gtk::make_managed<Gtk::Box>(Gtk::Orientation::HORIZONTAL, 14);
     top->set_valign(Gtk::Align::START);
@@ -431,16 +431,17 @@ ItemCard::ItemCard()
 
     m_title.add_css_class("item-title");
     m_title.set_xalign(0.0f);
-    m_title.set_ellipsize(Pango::EllipsizeMode::END);
+    m_title.set_hexpand(true);
+    m_title.set_wrap(true);
+    m_title.set_wrap_mode(Pango::WrapMode::WORD_CHAR);
     text->append(m_title);
 
     m_description.add_css_class("muted");
     m_description.add_css_class("small");
     m_description.set_xalign(0.0f);
+    m_description.set_hexpand(true);
     m_description.set_wrap(true);
     m_description.set_wrap_mode(Pango::WrapMode::WORD_CHAR);
-    m_description.set_lines(3);
-    m_description.set_ellipsize(Pango::EllipsizeMode::END);
     text->append(m_description);
 
     m_chip.add_css_class("lo-chip");

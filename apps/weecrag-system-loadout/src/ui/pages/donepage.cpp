@@ -9,6 +9,7 @@ DonePage::DonePage(Notify notify)
     : m_notify(std::move(notify))
 {
     m_summaryLabel.set_wrap(true);
+    m_summaryLabel.set_wrap_mode(Pango::WrapMode::WORD_CHAR);
     m_summaryLabel.set_xalign(0.0f);
     append(m_summaryLabel);
 

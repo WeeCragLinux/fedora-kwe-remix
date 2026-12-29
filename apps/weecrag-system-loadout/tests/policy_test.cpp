@@ -88,6 +88,9 @@ void rejectsUnlistedSources()
     g_assert_true(allowed("/usr/bin/curl",
                           {"-fsSL", "-o", "/run/lgl-abc/repo",
                            "https://repo.vivaldi.com/archive/vivaldi-fedora.repo"}));
+    g_assert_true(allowed("/usr/bin/curl",
+                          {"-fsSL", "-o", "/run/lgl-abc/punktfunk.repo",
+                           "https://git.unom.io/api/packages/unom/rpm/fedora-45.repo"}));
 }
 
 void bindsUserOperationsToTheCaller()

@@ -132,6 +132,10 @@ const std::vector<Page> &build()
                      "Mesh VPN for reaching your machines from anywhere. Install from the Fedora "
                      "repositories; sign in with tailscale up afterwards.",
                      30),
+               entry("systools/punktfunk", "Punktfunk",
+                     "Low-latency game-streaming client. Pairs with a Punktfunk host; installs "
+                     "from the Punktfunk Fedora repository.",
+                     100),
            }}}},
 
         {"development",
@@ -143,19 +147,6 @@ const std::vector<Page> &build()
                entry("python/pipx", "pipx",
                      "Installs Python command-line applications in isolated environments.", 5),
            }},
-          {"Zed",
-           {
-               entry("python/zed", "Zed",
-                     "The Flathub build. Simple to manage, but it lags behind zed.dev.", 150),
-           },
-           {ManualOption{"Zed",
-                         "The newest build, installed to ~/.local/bin. It updates itself, and it "
-                         "is not managed by dnf or Flatpak.",
-                         "curl -f https://zed.dev/install.sh | sh",
-                         {{"/usr/bin/test", "-x", "{home}/.local/bin/zed"},
-                          {"/usr/bin/test", "-x", "/usr/local/bin/zed"},
-                          {"/usr/bin/test", "-x", "/usr/bin/zed"}},
-                         true, "zed.dev"}}},
           {"Git",
            {
                entry("python/git", "git",
@@ -174,6 +165,10 @@ const std::vector<Page> &build()
                entry("development/pi", "Pi",
                      "Minimal agent harness from pi.dev. Installs Node.js and npm first, then "
                      "installs into ~/.local/bin and updates itself.",
+                     150),
+               entry("development/herdr", "Herdr Desktop App",
+                     "Desktop workspace for terminals and coding agents. Installs to "
+                     "~/.local/bin and updates itself.",
                      150),
            }}}},
 
@@ -204,6 +199,8 @@ const std::vector<Page> &build()
            {
                entry("content/audacity", "Audacity",
                      "Audio editor from the Fedora repositories.", 120),
+               entry("content/kdenlive", "Kdenlive",
+                     "Non-linear video editor from the Fedora repositories.", 120),
            }},
           {"Command-line",
            {
@@ -285,10 +282,6 @@ const std::vector<Page> &build()
                      "Open gaming platform for managing games from GOG, itch.io, and more.", 50),
                entry("gaming/heroic", "Heroic Games Launcher",
                      "Open-source launcher for the Epic Games Store and GOG.", 200),
-               entry("toolkit/lgl_games_launcher", "LGL Games Launcher",
-                     "Local game library for the titles already installed through Steam and "
-                     "Faugus.",
-                     15),
            }},
           {"Windows Compatibility",
            {
@@ -300,10 +293,6 @@ const std::vector<Page> &build()
                      "Winetricks wrapper for Proton-managed Steam games. Requires Steam to have "
                      "been launched and set up once.",
                      0, {{"gaming/steam", 0}}),
-               entry("toolkit/lgl_eacv2_checker", "LGL EAC v2 Checker",
-                     "Checks the Fedora boot-security prerequisites for Easy Anti-Cheat v2, "
-                     "including Secure Boot and TPM.",
-                     15),
            }},
           {"Proton & Compatibility Tools",
            {
@@ -410,6 +399,14 @@ const std::vector<Page> &build()
                entry("toolkit/lgl_keychron_helper", "LGL Keychron Helper",
                      "Configure and update supported Keychron devices, including the udev rules.",
                      15),
+               entry("toolkit/lgl_games_launcher", "LGL Games Launcher",
+                     "Local game library for the titles already installed through Steam and "
+                     "Faugus.",
+                     15),
+               entry("toolkit/lgl_eacv2_checker", "LGL EAC v2 Checker",
+                     "Checks the Fedora boot-security prerequisites for Easy Anti-Cheat v2, "
+                     "including Secure Boot and TPM.",
+                     15),
            }}}},
     };
     return pages;
@@ -475,9 +472,9 @@ std::vector<std::string> iconNamesFor(const std::string &key)
         {"essentials/wifi_wpa", {"network-wireless-symbolic"}},
         {"essentials/wifi_firmware", {"application-x-firmware"}},
 
-        {"manual:Zed", {"dev.zed.Zed", "zed"}},
         {"development/opencode", {"opencode"}},
         {"development/pi", {"pi"}},
+        {"development/herdr", {"herdr-app", "herdr"}},
         {"comms/kate", {"kate"}},
         {"comms/kwrite", {"kwrite"}},
 
@@ -489,6 +486,7 @@ std::vector<std::string> iconNamesFor(const std::string &key)
         {"systools/cbonsai", {"cbonsai"}},
         {"systools/podman", {"podman"}},
         {"systools/moonlight", {"com.moonlight_stream.Moonlight", "moonlight"}},
+        {"systools/punktfunk", {"io.unom.punktfunk", "punktfunk"}},
         {"systools/sunshine", {"dev.lizardbyte.app.Sunshine", "sunshine"}},
         {"systools/tailscale", {"tailscale"}},
         {"systools/parsec", {"com.parsecgaming.parsec", "parsec"}},
@@ -498,13 +496,13 @@ std::vector<std::string> iconNamesFor(const std::string &key)
         {"python/pip", {"python3", "python"}},
         {"python/pipx", {"pipx"}},
         {"python/git", {"git"}},
-        {"python/zed", {"dev.zed.Zed", "zed"}},
         {"python/github_desktop", {"io.github.shiftey.Desktop", "github-desktop"}},
 
         {"media/ffmpeg", {"ffmpeg"}},
         {"media/vlc", {"vlc"}},
 
         {"content/audacity", {"audacity"}},
+        {"content/kdenlive", {"kdenlive", "org.kde.kdenlive"}},
         {"obs/studio", {"com.obsproject.Studio", "obs"}},
         {"content/ytdlp", {"yt-dlp"}},
 
@@ -579,12 +577,16 @@ std::string iconResourceFor(const std::string &key)
         return "/com/weecrag/loadout/icons/tailscale.png";
     if (key == "systools/sunshine")
         return "/com/weecrag/loadout/icons/sunshine.png";
-    if (key == "manual:Zed")
-        return "/com/weecrag/loadout/icons/zed.png";
     if (key == "development/opencode")
         return "/com/weecrag/loadout/icons/opencode.png";
     if (key == "development/pi")
         return "/com/weecrag/loadout/icons/pi.png";
+    if (key == "development/herdr")
+        return "/com/weecrag/loadout/icons/herdr.svg";
+    if (key == "content/kdenlive")
+        return "/com/weecrag/loadout/icons/kdenlive.svg";
+    if (key == "systools/punktfunk")
+        return "/com/weecrag/loadout/icons/punktfunk.svg";
     return {};
 }
 
@@ -608,17 +610,19 @@ std::string sourceFor(const std::string &key)
         {"systools/podman", "Fedora"},           {"systools/tailscale", "Fedora"},
         {"systools/tldr", "pipx"},               {"systools/flatseal", "Flatpak"},
         {"systools/moonlight", "Flatpak"},       {"systools/sunshine", "Flatpak"},
-        {"systools/parsec", "Flatpak"},
+        {"systools/parsec", "Flatpak"},          {"systools/punktfunk", "Punktfunk repo"},
 
         {"python/pip", "Fedora"},                {"python/pipx", "Fedora"},
-        {"python/git", "Fedora"},                {"python/zed", "Flatpak"},
+        {"python/git", "Fedora"},
         {"python/github_desktop", "Flatpak"},
         {"development/opencode", "opencode.ai"}, {"development/pi", "pi.dev"},
+        {"development/herdr", "herdr.dev"},
 
         {"media/ffmpeg", "RPM Fusion"},          {"media/gst_bad_free_extras", "RPM Fusion"},
         {"media/gst_bad_nonfree", "RPM Fusion"}, {"media/vlc", "RPM Fusion"},
 
         {"content/audacity", "Fedora"},
+        {"content/kdenlive", "Fedora"},
         {"content/ytdlp", "pipx"},
         {"obs/studio", "Flatpak"},
         {"obs/plugin_aitum_multistream", "Flatpak"},

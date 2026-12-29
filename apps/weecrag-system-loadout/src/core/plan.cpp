@@ -204,6 +204,14 @@ Steps catalogSteps(const std::string &key, const SystemInfo &system, const std::
                      true)};
     if (key == "systools/clean_cache")
         return {step("clean_all", "Clean the DNF cache", {"/usr/bin/dnf", "clean", "all"})};
+    if (key == "systools/punktfunk")
+        return {step("punktfunk_repo_dl", "Download the Punktfunk repository file",
+                     {"/usr/bin/curl", "-fsSL", "-o", repoFile(tmpDir, "punktfunk.repo"),
+                      "https://git.unom.io/api/packages/unom/rpm/fedora-45.repo"}),
+                step("punktfunk_repo_add", "Add the Punktfunk repository",
+                     {"/usr/bin/dnf", "config-manager", "addrepo", "--from-repofile",
+                      repoFile(tmpDir, "punktfunk.repo")}),
+                dnf("punktfunk_install", "Install Punktfunk", {"punktfunk-client"})};
     if (key.rfind("systools/", 0) == 0) {
         const std::string package = key.substr(std::string("systools/").size());
         return {dnf("systool_" + package, "Install " + package, {package.c_str()})};
@@ -216,15 +224,16 @@ Steps catalogSteps(const std::string &key, const SystemInfo &system, const std::
     if (key == "python/git")
         return {step("git", "Install git", {"/usr/bin/dnf", "-y", "install", "git"}, false,
                      {"/usr/bin/rpm", "-q", "--quiet", "git"})};
-    if (key == "python/zed")
-        return {flathub("flatpak_zed", "Zed", "dev.zed.Zed")};
     if (key == "python/github_desktop")
         return {flathub("flatpak_github_desktop", "GitHub Desktop", "io.github.shiftey.Desktop")};
 
-    if (key == "development/opencode" || key == "development/pi") {
+    if (key == "development/opencode" || key == "development/pi" ||
+        key == "development/herdr") {
         const std::string home = homeDir(system);
-        const std::string id = key == "development/opencode" ? "opencode" : "pi";
-        const std::string name = key == "development/opencode" ? "opencode" : "Pi";
+        const bool isOpencode = key == "development/opencode";
+        const bool isHerdr = key == "development/herdr";
+        const std::string id = isOpencode ? "opencode" : (isHerdr ? "herdr" : "pi");
+        const std::string name = isOpencode ? "opencode" : (isHerdr ? "Herdr Desktop App" : "Pi");
 
         Steps steps;
         if (home.empty()) {
@@ -237,10 +246,12 @@ Steps catalogSteps(const std::string &key, const SystemInfo &system, const std::
 
         const std::string cache = home + "/.cache/weecrag-system-loadout";
         const std::string script =
-            cache + (key == "development/opencode" ? "/opencode-install.sh" : "/pi-install.sh");
-        const std::string url = key == "development/opencode"
+            cache + (isOpencode ? "/opencode-install.sh"
+                                : (isHerdr ? "/herdr-app-install.sh" : "/pi-install.sh"));
+        const std::string url = isOpencode
                                     ? "https://opencode.ai/install"
-                                    : "https://pi.dev/install.sh";
+                                    : (isHerdr ? "https://releases.herdr.dev/app/install.sh"
+                                               : "https://pi.dev/install.sh");
 
         if (key == "development/pi") {
             auto node = dnf("pi_node", "Install Node.js and npm", {"nodejs22", "nodejs22-npm"});
@@ -248,8 +259,8 @@ Steps catalogSteps(const std::string &key, const SystemInfo &system, const std::
                                           "nodejs22-npm"};
             steps.push_back(std::move(node));
         }
-        if (key == "development/opencode") {
-            auto archive = dnf("opencode_tar", "Install tar", {"tar"});
+        if (isOpencode || isHerdr) {
+            auto archive = dnf(id + "_tar", "Install tar", {"tar"});
             archive.alreadyInstalledCheck = {"/usr/bin/rpm", "-q", "--quiet", "tar"};
             steps.push_back(std::move(archive));
         }
@@ -266,14 +277,13 @@ Steps catalogSteps(const std::string &key, const SystemInfo &system, const std::
 
         auto install = localStep(
             id + "_install", "Install " + name,
-            {key == "development/opencode" ? "/usr/bin/bash" : "/bin/sh", script}, home,
-            system.targetUid);
-        if (key == "development/opencode")
+            {isOpencode ? "/usr/bin/bash" : "/bin/sh", script}, home, system.targetUid);
+        if (isOpencode)
             install.command.push_back("--no-modify-path");
         install.dependsOn = id + "_download";
         steps.push_back(std::move(install));
 
-        if (key == "development/opencode") {
+        if (isOpencode) {
             auto bindir =
                 localStep("opencode_bindir", "Create ~/.local/bin",
                           {"/usr/bin/mkdir", "-p", home + "/.local/bin"}, home, system.targetUid);
@@ -312,6 +322,8 @@ Steps catalogSteps(const std::string &key, const SystemInfo &system, const std::
 
     if (key == "content/audacity")
         return {dnf("audacity", "Install Audacity", {"audacity"})};
+    if (key == "content/kdenlive")
+        return {dnf("kdenlive", "Install Kdenlive", {"kdenlive"})};
 
     if (key == "obs/studio")
         return {flathub("obs_studio", "OBS Studio", "com.obsproject.Studio")};
@@ -560,7 +572,7 @@ bool needsFlatpak(const Selection &selection)
           "obs/plugin_droidcam", "obs/plugin_vertical_canvas", "obs/plugin_wayland_hotkeys",
           "obs/plugin_streamdeck",
           "browsers/librewolf", "browsers/chrome", "browsers/waterfox", "browsers/zen",
-          "browsers/floorp", "python/zed", "python/github_desktop"})
+          "browsers/floorp", "python/github_desktop"})
         if (selection.get(key))
             return true;
     return false;
@@ -608,7 +620,8 @@ std::vector<InstallStep> buildPlan(const Selection &selection, const SystemInfo 
     for (const char *key :
          {"systools/fastfetch", "systools/btop", "systools/cmatrix", "systools/distrobox",
           "systools/timeshift", "systools/cbonsai", "systools/podman", "systools/moonlight",
-          "systools/sunshine", "systools/tailscale", "systools/parsec"})
+          "systools/sunshine", "systools/tailscale", "systools/parsec",
+          "systools/punktfunk"})
         if (selected(key))
             add(key);
     if (selected("systools/flatseal"))
@@ -622,11 +635,9 @@ std::vector<InstallStep> buildPlan(const Selection &selection, const SystemInfo 
         plan.push_back(dnf("pipx_pkg", "Install pipx", {"pipx"}));
     if (selected("systools/tldr"))
         add("systools/tldr");
-    if (selected("python/zed"))
-        add("python/zed");
     if (selected("python/github_desktop"))
         add("python/github_desktop");
-    for (const char *key : {"development/opencode", "development/pi"})
+    for (const char *key : {"development/opencode", "development/herdr", "development/pi"})
         if (selected(key))
             add(key);
 
@@ -635,7 +646,7 @@ std::vector<InstallStep> buildPlan(const Selection &selection, const SystemInfo 
         if (selected(key))
             add(key);
 
-    for (const char *key : {"content/audacity"})
+    for (const char *key : {"content/audacity", "content/kdenlive"})
         if (selected(key))
             add(key);
     if (selected("content/ytdlp"))
@@ -781,6 +792,7 @@ Check checkFor(const std::string &key, const SystemInfo &system)
         {"systools/cbonsai", "cbonsai"},
         {"systools/podman", "podman"},
         {"systools/tailscale", "tailscale"},
+        {"systools/punktfunk", "punktfunk-client"},
         {"python/pip", "python3-pip"},
         {"python/pipx", "pipx"},
         {"python/git", "git"},
@@ -789,6 +801,7 @@ Check checkFor(const std::string &key, const SystemInfo &system)
         {"media/gst_bad_nonfree", "gstreamer1-plugins-ugly"},
         {"media/vlc", "vlc"},
         {"content/audacity", "audacity"},
+        {"content/kdenlive", "kdenlive"},
         {"gpu/amd/mesa_dri", "mesa-dri-drivers"},
         {"gpu/amd/vulkan_loader", "vulkan-loader"},
         {"gpu/amd/linux_fw", "linux-firmware"},
@@ -829,7 +842,6 @@ Check checkFor(const std::string &key, const SystemInfo &system)
 
     static const std::map<std::string, std::string> flatpakIds{
         {"systools/flatseal", "com.github.tchx84.Flatseal"},
-        {"python/zed", "dev.zed.Zed"},
         {"python/github_desktop", "io.github.shiftey.Desktop"},
         {"gaming/protonplus", "com.vysp3r.ProtonPlus"},
         {"obs/studio", "com.obsproject.Studio"},
@@ -892,9 +904,12 @@ Check checkFor(const std::string &key, const SystemInfo &system)
             check.any.push_back({"/usr/bin/test", "-x", home + "/.local/bin/cbonsai"});
         return check;
     }
-    if (key == "development/opencode" || key == "development/pi") {
+    if (key == "development/opencode" || key == "development/pi" ||
+        key == "development/herdr") {
         const std::string home = homeDir(system);
-        const std::string binary = key == "development/opencode" ? "opencode" : "pi";
+        const std::string binary = key == "development/opencode"
+                                       ? "opencode"
+                                       : (key == "development/herdr" ? "herdr-app" : "pi");
         Check check;
         // Home-relative checks are skipped when the account was not resolved,
         // otherwise they would test "/.local/bin/...".
