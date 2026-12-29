@@ -21,6 +21,8 @@ copy_release() {
        "$pkg/fedora-kwe-remix-local.repo" \
        "$pkg/RPM-GPG-KEY-theblackdon-kwee" \
        "$pkg/RPM-GPG-KEY-linuxgamerlife-lgl-toolkit" \
+       "$pkg/RPM-GPG-KEY-punktfunk" \
+       "$pkg/RPM-GPG-KEY-punktfunk-repository" \
        "$ROOT/LICENSE" \
        "$TOP/SOURCES/"
     cp "$pkg/fedora-kwe-remix-release.spec" "$TOP/SPECS/"

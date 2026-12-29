@@ -1,6 +1,6 @@
 Name:           fedora-kwe-remix-release
 Version:        45
-Release:        3%{?dist}
+Release:        4%{?dist}
 Summary:        Fedora KWE Remix release identity and repositories
 License:        MIT
 URL:            https://github.com/fedora-kwe-remix/fedora-kwe-remix
@@ -11,6 +11,8 @@ Source3:        RPM-GPG-KEY-linuxgamerlife-lgl-toolkit
 Source4:        LICENSE
 Source5:        fedora-kwe-remix-local-repo.tar.gz
 Source6:        fedora-kwe-remix-local.repo
+Source7:        RPM-GPG-KEY-punktfunk
+Source8:        RPM-GPG-KEY-punktfunk-repository
 BuildArch:      noarch
 
 Requires:       fedora-release
@@ -34,6 +36,8 @@ install -Dpm0644 %{SOURCE0} %{buildroot}%{_sysconfdir}/fedora-kwe-remix-release
 install -Dpm0644 %{SOURCE1} %{buildroot}%{_sysconfdir}/yum.repos.d/fedora-kwe-remix-copr.repo
 install -Dpm0644 %{SOURCE2} %{buildroot}%{_sysconfdir}/pki/rpm-gpg/RPM-GPG-KEY-theblackdon-kwee
 install -Dpm0644 %{SOURCE3} %{buildroot}%{_sysconfdir}/pki/rpm-gpg/RPM-GPG-KEY-linuxgamerlife-lgl-toolkit
+install -Dpm0644 %{SOURCE7} %{buildroot}%{_sysconfdir}/pki/rpm-gpg/RPM-GPG-KEY-punktfunk
+install -Dpm0644 %{SOURCE8} %{buildroot}%{_sysconfdir}/pki/rpm-gpg/RPM-GPG-KEY-punktfunk-repository
 install -Dpm0644 %{SOURCE4} %{buildroot}%{_licensedir}/%{name}/LICENSE
 mkdir -p %{buildroot}%{_datadir}/fedora-kwe-remix
 tar -xzf %{SOURCE5} -C %{buildroot}%{_datadir}/fedora-kwe-remix
@@ -44,17 +48,25 @@ install -Dpm0644 %{SOURCE6} %{buildroot}%{_sysconfdir}/yum.repos.d/fedora-kwe-re
 # upgrade can verify KineticWE and LGL packages without an extra prompt.
 rpm --import /etc/pki/rpm-gpg/RPM-GPG-KEY-theblackdon-kwee || :
 rpm --import /etc/pki/rpm-gpg/RPM-GPG-KEY-linuxgamerlife-lgl-toolkit || :
+rpm --import /etc/pki/rpm-gpg/RPM-GPG-KEY-punktfunk || :
+rpm --import /etc/pki/rpm-gpg/RPM-GPG-KEY-punktfunk-repository || :
 
 %files
 %{_sysconfdir}/fedora-kwe-remix-release
 %{_sysconfdir}/yum.repos.d/fedora-kwe-remix-copr.repo
 %{_sysconfdir}/pki/rpm-gpg/RPM-GPG-KEY-theblackdon-kwee
 %{_sysconfdir}/pki/rpm-gpg/RPM-GPG-KEY-linuxgamerlife-lgl-toolkit
+%{_sysconfdir}/pki/rpm-gpg/RPM-GPG-KEY-punktfunk
+%{_sysconfdir}/pki/rpm-gpg/RPM-GPG-KEY-punktfunk-repository
 %{_licensedir}/%{name}/LICENSE
 %{_sysconfdir}/yum.repos.d/fedora-kwe-remix-local.repo
 %{_datadir}/fedora-kwe-remix/repo
 
 %changelog
+* Tue Dec 29 2026 Fedora KWE Remix <noreply@example.invalid> - 45-4
+- Ship and import Punktfunk package and repository GPG keys
+- Refresh the embedded local repository with KWE System Loadout 1.0.4
+
 * Tue Dec 29 2026 Fedora KWE Remix <noreply@example.invalid> - 45-3
 - Add a persistent local remix DNF repository containing KWE System Loadout
 

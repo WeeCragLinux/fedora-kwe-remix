@@ -129,8 +129,16 @@ for name in [
     "/etc/yum.repos.d/fedora-kwe-remix-copr.repo",
     "/etc/pki/rpm-gpg/RPM-GPG-KEY-theblackdon-kwee",
     "/etc/pki/rpm-gpg/RPM-GPG-KEY-linuxgamerlife-lgl-toolkit",
+    "/etc/pki/rpm-gpg/RPM-GPG-KEY-punktfunk",
+    "/etc/pki/rpm-gpg/RPM-GPG-KEY-punktfunk-repository",
 ]:
     assert name in rf, (name, rf)
+release_scripts = rpm_scripts(release)
+for key in [
+    "/etc/pki/rpm-gpg/RPM-GPG-KEY-punktfunk",
+    "/etc/pki/rpm-gpg/RPM-GPG-KEY-punktfunk-repository",
+]:
+    assert f"rpm --import {key}" in release_scripts, release_scripts
 
 wf = rpm_files(wallpapers)
 assert "/usr/share/wallpapers/fedora-kwe-remix/default.png" in wf, wf
