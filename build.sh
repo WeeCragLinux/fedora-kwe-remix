@@ -44,10 +44,10 @@ case "${1:-help}" in
 Fedora KWE Remix build wrapper (runs builds inside the devbox distrobox):
   ./build.sh setup      one-time devbox tooling + COPR repos
   ./build.sh fetch      fetch/verify Fedora Everything ISO + COPR RPMs + cosign
-  ./build.sh rpms       build the four remix RPMs
+  ./build.sh rpms       build the remix RPMs and kernel-ogc RPMs
   ./build.sh iso        build out/iso/fedora-kwe-remix-45-x86_64.iso
   ./build.sh validate   validate kickstart, RPMs, ISO contents, EFI, md5
-  ./build.sh manifest   write manifests/fedora-kwe-remix.lock (needs network)
+  ./build.sh manifest   write manifests/fedora-kwe-remix.lock
   ./build.sh all        fetch + iso + validate
   ./build.sh clean      remove build outputs (keeps build/cache)
 EOF

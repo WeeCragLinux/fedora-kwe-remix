@@ -22,6 +22,8 @@ fi
 grep -q '^weecrag-kwe-welcome$' "$KS" || { echo "FAIL: KWE Welcome missing from kickstart packages" >&2; exit 1; }
 grep -q '^git$' "$KS" || { echo "FAIL: git missing from kickstart packages" >&2; exit 1; }
 grep -q '^git$' "$ROOT/tests/vm-automated.ks" || { echo "FAIL: git missing from test kickstart packages" >&2; exit 1; }
+grep -q '^minisign$' "$KS" || { echo "FAIL: minisign missing from kickstart packages" >&2; exit 1; }
+grep -q '^minisign$' "$ROOT/tests/vm-automated.ks" || { echo "FAIL: minisign missing from test kickstart packages" >&2; exit 1; }
 if grep -q '^lgl-system-loadout$' "$KS"; then
     echo "FAIL: lgl-system-loadout must not be preinstalled" >&2
     exit 1

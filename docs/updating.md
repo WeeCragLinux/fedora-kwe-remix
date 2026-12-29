@@ -2,16 +2,16 @@
 
 There is **no update daemon, timer, scheduler toggle, or performance-profile
 toggle**. Updating is user-triggered, like Fedora. Remix-managed packages are
-version-locked and only move through `remixctl update` when a remix update is
-published by the maintainer.
+version-locked and only move through `remixctl update` when a signed remix
+update has been published to GitHub Releases.
 
 ## Normal updates vs remix updates
 
 ```bash
 sudo dnf upgrade --refresh     # Fedora, stock kernel, LGL, browsers, user RPM apps
 flatpak update                 # user-installed Flatpak apps
-sudo remixctl update           # normal DNF + Flatpak updates, then published remix updates
-sudo remixctl status           # kernels, packages, version-locked remix packages
+sudo remixctl update           # normal DNF + Flatpak updates, then signed remix updates
+sudo remixctl status           # kernels, packages, locks, update source/key/state
 sudo remixctl lock             # reapply locks for installed remix packages
 ```
 
@@ -19,39 +19,40 @@ sudo remixctl lock             # reapply locks for installed remix packages
   Fedora fallback kernel, and user-installed apps such as LGL System Loadout,
   browsers, and Steam. It **skips** version-locked remix packages.
 - **`remixctl update`** does everything normal DNF does for updating, updates
-  Flatpak apps when Flatpak is installed, and then applies a remix update on
-  top if the remix maintainer has published one.
+  Flatpak apps when Flatpak is installed, then fetches and applies the latest
+  published signed remix update if it is newer than what the system has
+  applied.
 - **KWE Welcome → Update** calls the same `remixctl update` command with a
-  confirmation and activity log.
-- The signed GitHub Releases remix update source is **not configured yet** in
-  this test build. Until it is, `remixctl update` leaves locked remix packages
-  at the versions shipped in the ISO while normal Fedora, stock kernel, and app
-  updates continue.
+  confirmation dialog and activity log.
 
 ## Version-locked remix packages
 
 The kickstart `%post` runs `remixctl lock`, which writes exact EVR entries for
 all installed remix-managed packages into `/etc/dnf/versionlock.toml` using
 DNF5's versionlock plugin (`dnf5-plugins`). `remixctl update` reapplies the
-locks before running the normal DNF upgrade.
+locks before running the normal DNF upgrade, temporarily relaxes only remix
+locks while installing a verified update, and then reapplies them for the new
+versions.
 
 Locked packages:
 
 - Fedora KWE Remix glue: `fedora-kwe-remix-release`,
   `fedora-kwe-remix-wallpapers`, `fedora-kwe-remix-desktop`,
-  `fedora-kwe-remix-kernel`, `fedora-kwe-remix-grub-theme`,
-  `weecrag-kwe-welcome`
+  `fedora-kwe-remix-kernel`, `fedora-kwe-remix-grub-theme`
+- First-party apps: `weecrag-kwe-welcome`, `weecrag-system-loadout` (when
+  installed)
 - KineticWE: `kineticwe`, `kineticwe-noctalia`, `kineticwe-greeter`,
   `xdg-desktop-portal-kwe`
 - OGC kernel: `kernel-ogc`, `kernel-ogc-core`, `kernel-ogc-modules`, and
   `kernel-ogc-devel` if installed
 
 **Not locked:**
+
 - Stock Fedora `kernel*` packages update normally through both DNF and
   `remixctl update`.
 - LGL System Loadout and other user-installed applications are not
-  version-locked; install LGL from KWE Welcome's **LGL Loadout** tab on demand.
-  Once installed, LGL updates through DNF and through `remixctl update`.
+  version-locked. KWE System Loadout is installed on demand from KWE Welcome →
+  **System Loadout**; once installed it updates through signed remix updates.
 - KWE Welcome's browser picks are user apps and update normally through DNF or
   Flatpak.
 
@@ -59,19 +60,70 @@ Locked packages:
 `/etc/dnf/versionlock.toml` and replaces only remix-managed entries. The lock
 file is written atomically and only rewritten when it changes.
 
-## How remix updates will work when published
+## Signed remix updates
 
-Only a newer remix update published by the maintainer can move the locked
-packages, and only when `remixctl update` runs. Upstream KineticWE COPR builds
-do not move them automatically.
+Remix updates are published as GitHub Releases in
+`WeeCragLinux/fedora-kwe-remix`. `remixctl update` uses:
 
-The planned update transport is GitHub Releases with a signed update manifest
-listing exact package NEVRAs, asset names, and SHA-256 hashes. `remixctl update`
-will verify the manifest signature and hashes, temporarily unlock only the
-pinned remix packages, install the verified RPMs, refresh the version locks,
-and record the applied remix release. Until that source and signing key are
-configured, this test build reports that no remix update source is configured
-and changes no locked remix packages.
+- Manifest URL:
+  `https://github.com/WeeCragLinux/fedora-kwe-remix/releases/latest/download/remix-update.json`
+- Signature asset: `remix-update.json.minisig` (minisign)
+- Public key: `/usr/share/fedora-kwe-remix/remix-update.pub` (key ID
+  `14756726A54512FD`), shipped by `fedora-kwe-remix-kernel`
+- Runtime verifier dependency: `minisign` (installed by the ISO/kickstart and
+  required by `fedora-kwe-remix-kernel`)
+- Applied state: `/var/lib/fedora-kwe-remix/applied-update.json`
+
+Update behavior:
+
+1. Run normal DNF and Flatpak updates first.
+2. Fetch `remix-update.json` and `remix-update.json.minisig` from the latest
+   published release. Draft releases are ignored by GitHub's `latest` URL.
+   If no manifest has been published yet (HTTP 404), `remixctl update` reports
+   that no published remix update is available yet and changes no locked
+   packages.
+3. Verify the minisign signature against the installed public key. Verification
+   failure, a missing signature, malformed JSON, an unsupported schema, wrong
+   Fedora release, or an invalid/non-increasing sequence number fails closed
+   and leaves packages unchanged.
+4. Read package names, EVRs, architectures, filenames, sizes, and SHA-256
+   hashes from the signed manifest. Only packages already installed on the
+   system are considered; a manifest package is selected only when its EVR is
+   newer than the newest installed version.
+5. Download each selected RPM from the same GitHub Release and verify its size,
+   SHA-256, and RPM `NAME`/`EVR`/`ARCH` metadata.
+6. Preserve non-remix versionlock entries, temporarily remove remix locks,
+   install the verified RPMs with DNF, reapply remix locks for the installed
+   versions, and record the applied sequence and release tag. If DNF fails, the
+   previous versionlock file is restored.
+7. Recommend a reboot if `kernel-ogc*`, KineticWE packages, or the remix kernel
+   helper package changed.
+
+`sudo remixctl status` reports the running/default kernel, installed kernel
+families, locked remix packages, the update source URL, whether the bundled
+public key is present, and the applied update sequence/tag.
+
+## What remix updates can contain
+
+The signed manifest generated by the release workflow covers:
+
+- first-party remix packages: `fedora-kwe-remix-*`,
+  `weecrag-kwe-welcome`, `weecrag-system-loadout`
+- `kernel-ogc`, `kernel-ogc-core`, `kernel-ogc-modules`, `kernel-ogc-devel`
+- KineticWE packages only when explicitly included in a release
+  (`include_kineticwe=true` in the manual release workflow, or the optional
+  `WATCH_KINETICWE` scheduled watcher)
+
+Upstream KineticWE COPR builds and normal DNF upgrades cannot move locked
+KineticWE packages automatically. A KineticWE update reaches users only after
+a signed draft release including KineticWE is reviewed and published.
+
+OGC kernel updates are detected by the daily scheduled OGC watcher, built as
+`kernel-ogc*`, and turned into a **draft** GitHub Release. A maintainer must
+review and manually publish the draft before users receive it.
+
+See `docs/releasing.md` for maintainer workflow, signing key handling, and
+release publication steps.
 
 ## Kernel family split
 
@@ -97,6 +149,8 @@ Because the package names are different:
 
 - `dnf upgrade` updates stock Fedora `kernel*` packages only; it does not move
   `kernel-ogc*` (which is also version-locked).
+- A signed remix update can install a newer `kernel-ogc*` set alongside the
+  previously installed OGC kernel; old kernels remain selectable in GRUB.
 - DNF never turns `kernel-devel-matched` or another stock package into a
   downgrade loop against OGC.
 - Stock kernel updates install alongside `kernel-ogc*`; they do not remove or
@@ -106,7 +160,7 @@ Because the package names are different:
   `/boot/vmlinuz-*-ogc*` as the default GRUB entry after every boot.
 - `kernel-ogc-devel-matched` is deliberately not shipped. If you need build
   files for out-of-tree modules, install `kernel-ogc-devel` explicitly; the
-  next `remixctl lock`/`remixctl update` will include it in the remix lock.
+  next `remixctl lock`/`remixctl update` includes it in the remix lock.
 
 ## GRUB theme after kernel updates
 
@@ -122,40 +176,53 @@ Fedora KWE Remix — rescue
 
 The short labels keep the themed GRUB menu readable for both kernel families.
 They are display labels only: the `linux`, `initrd`, and `options` lines in the
-BLS entry are untouched. Newly installed stock kernels stay selectable, while
-the OGC default guard keeps selecting the newest `/boot/vmlinuz-*-ogc*` entry.
+BLS entry are untouched. Newly installed stock and OGC kernels stay selectable,
+while the OGC default guard keeps selecting the newest `/boot/vmlinuz-*-ogc*`
+entry.
 
 ## What about `remixctl kernel update`?
-
-The public Fedora KWE Remix update source is not published yet. In this test
-ISO:
 
 ```bash
 sudo remixctl kernel update
 ```
 
-prints an informational message and makes no changes. OGC kernel and remix
-package updates will be delivered through `remixctl update` when the signed
-remix update source is published.
-
-The OCI artifact is only used by the **build pipeline**
-(`scripts/fetch-ogc-rpms.py`) to download, verify, and repackage OGC kernels.
+prints an informational message explaining that `kernel-ogc` updates are
+delivered through signed remix updates via `sudo remixctl update`. The OCI
+artifact is only used by the **build pipeline** (`scripts/fetch-ogc-rpms.py`)
+to download, verify, and repackage OGC kernels.
 
 ## LGL, browsers, and Flatpak apps
 
 - LGL System Loadout is not preinstalled; install it from KWE Welcome's
-  **LGL Loadout** tab. Once installed it updates normally through DNF.
-- Browsers chosen in KWE Welcome's **First Browser** tab are normal Fedora,
+  **System Loadout** section (which installs KWE System Loadout from the local
+  remix repo). Once installed it updates through signed remix updates.
+- Browsers chosen in KWE Welcome's **First Browser** section are normal Fedora,
   vendor-repo, COPR, or Flatpak packages and update through their source.
 - KineticWE is installed from the ISO and version-locked as part of the remix.
-- ProtonPlus, Discord, and other Flatpaks installed through LGL or the browser
-  tab update through Flathub with `flatpak update` (or `remixctl update`).
-- LGL is install-only and does not manage updates.
-- LGL's CachyOS kernel and scheduler cards are unsupported.
+- OBS plugins and other Flatpaks installed through KWE System Loadout update
+  through Flathub with `flatpak update` (or `remixctl update`).
+
+## Troubleshooting
+
+- **Signature verification failed**: confirm the release manifest and
+  `.minisig` were published together and signed with the key matching
+  `packaging/remix-update.pub` / `/usr/share/fedora-kwe-remix/remix-update.pub`.
+  An older ISO that predates the public key/update support cannot verify signed
+  updates; reinstall from a new ISO.
+- **No published remix update is available yet**: no release with
+  `remix-update.json` is published yet (or the latest published release lacks
+  the manifest). Publish the draft release created by the release workflow.
+- **Source is up to date (sequence N)**: the system already applied that
+  sequence. Sequences only increase; older manifests are ignored.
+- **System has older ISO packages than the published release**: `remixctl
+  update` installs every installed remix package for which the manifest has a
+  newer EVR and records the release sequence.
 
 ## Fedora 46 and later
 
 Cross-release upgrades are a separate release engineering task: publish a
-Fedora 46 remix repo/release source, rebuild `kernel-ogc*` and remix packages
-for Fedora 46, verify KineticWE/LGL support, and test the boot helper and image
-before offering users an upgrade.
+Fedora 46 remix release with a manifest targeting Fedora 46, rebuild
+`kernel-ogc*` and remix packages for Fedora 46, publish a new ISO containing an
+updated `remixctl`/Fedora target and public key if needed, and verify
+KineticWE/LGL support, the boot helper, and the signed update chain before
+offering users an upgrade.

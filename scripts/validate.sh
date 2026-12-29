@@ -36,6 +36,8 @@ grep -q '^git$' "$KS" || fail "git package missing from kickstart"
 grep -q '^git$' "$ROOT/tests/vm-automated.ks" || fail "git package missing from test kickstart"
 grep -q '^fastfetch$' "$KS" || fail "fastfetch package missing from kickstart"
 grep -q '^fastfetch$' "$ROOT/tests/vm-automated.ks" || fail "fastfetch package missing from test kickstart"
+grep -q '^minisign$' "$KS" || fail "minisign package missing from kickstart"
+grep -q '^minisign$' "$ROOT/tests/vm-automated.ks" || fail "minisign package missing from test kickstart"
 if grep -q '^weecrag-system-loadout$' "$KS"; then
     fail "weecrag-system-loadout must remain an installable choice, not preinstalled"
 fi
@@ -68,7 +70,7 @@ ok "all remix and kernel-ogc RPMs built"
 
 # RPM sanity: required files, parser/dependency invariants, and kernel-ogc split.
 python3 - "$ROOT" <<'PY'
-import glob, os, re, subprocess, sys
+import glob, os, pathlib, re, subprocess, sys
 root = sys.argv[1]
 def one(pattern, subdir="noarch"):
     paths = glob.glob(os.path.join(root, "build/rpmbuild/RPMS", subdir, pattern))
@@ -172,8 +174,14 @@ for name in [
     "/usr/libexec/fedora-kwe-remix/ensure-ogc-default",
     "/usr/lib/systemd/system/fedora-kwe-remix-kernel-default.service",
     "/usr/lib/systemd/system/multi-user.target.wants/fedora-kwe-remix-kernel-default.service",
+    "/usr/share/fedora-kwe-remix/remix-update.pub",
 ]:
     assert name in kf, (name, kf)
+embedded_pub = subprocess.check_output(
+    ["bash", "-c", f"rpm2cpio {remix_kernel} | cpio -i --to-stdout ./usr/share/fedora-kwe-remix/remix-update.pub 2>/dev/null"]
+)
+assert embedded_pub == (pathlib.Path(root) / "packaging/remix-update.pub").read_bytes(), embedded_pub
+assert b"14756726A54512FD" in embedded_pub, embedded_pub
 for forbidden in [
     "/etc/fedora-kwe-remix/kernel.json",
     "/usr/lib/systemd/system/fedora-kwe-remix-firstboot.service",
@@ -181,14 +189,18 @@ for forbidden in [
     assert forbidden not in kf, (forbidden, kf)
 
 req = rpm_requires(remix_kernel)
-for name in ["python3", "dnf5", "dnf5-plugins", "grubby", "kernel-ogc"]:
+for name in ["python3", "dnf5", "dnf5-plugins", "grubby", "kernel-ogc", "minisign"]:
     assert name in req, (name, req)
 for forbidden in ["skopeo", "curl"]:
     assert forbidden not in req, (forbidden, req)
 remixctl_src = subprocess.check_output(
     ["bash", "-c", f"rpm2cpio {remix_kernel} | cpio -i --to-stdout ./usr/bin/remixctl 2>/dev/null"],
     text=True)
-for required in ["versionlock.toml", "weecrag-kwe-welcome", "kernel-ogc", "kineticwe"]:
+for required in [
+    "versionlock.toml", "weecrag-kwe-welcome", "kernel-ogc", "kineticwe",
+    "remix-update.pub", "releases/latest/download/remix-update.json",
+    "applied-update.json", "perform_remix_update", "minisign",
+]:
     assert required in remixctl_src, required
 
 ogc_meta = one("kernel-ogc-[0-9]*.rpm", "x86_64")
@@ -315,8 +327,14 @@ if grep -Eq '[0-9]+\.[0-9]+%' "$ROOT/packages/fedora-kwe-remix-grub-theme/theme/
 fi
 grep -q 'title-text: ""' "$ROOT/packages/fedora-kwe-remix-grub-theme/theme/theme.txt" \
     || { echo "FAIL: theme does not hide the default GRUB title" >&2; exit 1; }
-python3 -m py_compile "$ROOT/src/remixctl/remixctl" "$ROOT/scripts/fetch-ogc-rpms.py" "$ROOT/scripts/build-grub-theme-assets.py"
-ok "source syntax"
+bash -n "$ROOT/scripts/build-rpms.sh" "$ROOT/scripts/fetch-inputs.sh" "$ROOT/scripts/build-iso.sh" \
+    "$ROOT/scripts/validate.sh" "$ROOT/tests/validate-kickstart.sh"
+python3 -m py_compile "$ROOT/src/remixctl/remixctl" \
+    "$ROOT/scripts/fetch-ogc-rpms.py" "$ROOT/scripts/build-grub-theme-assets.py" \
+    "$ROOT/scripts/make-remix-update-manifest.py" \
+    "$ROOT/scripts/release-needed.py" "$ROOT/scripts/next-release-sequence.py"
+python3 -m unittest discover -s "$ROOT/tests" -p 'test_*.py'
+ok "source syntax and update pipeline tests"
 
 echo
 echo "All validation checks passed."

@@ -8,10 +8,10 @@ help:
 	@echo "Fedora KWE Remix build targets (all builds run inside the devbox distrobox):"
 	@echo "  make setup     # one-time build tooling + COPR repos inside devbox"
 	@echo "  make fetch     # fetch/verify Fedora Everything ISO + COPR RPMs into build/cache"
-	@echo "  make rpms      # build the four remix RPMs inside devbox"
+	@echo "  make rpms      # build the remix RPMs and kernel-ogc RPMs inside devbox"
 	@echo "  make iso       # build out/iso/fedora-kwe-remix-45-x86_64.iso inside devbox"
 	@echo "  make validate  # validate kickstart, RPMs, ISO contents/md5/boot images"
-	@echo "  make manifest  # write manifests/fedora-kwe-remix.lock (needs network)"
+	@echo "  make manifest  # write manifests/fedora-kwe-remix.lock"
 	@echo "  make all       # fetch, rpms, iso, validate"
 
 setup:
