@@ -313,31 +313,18 @@ when explicitly published in a signed remix manifest.
   OGC service or OGC OCI fetch helper in the installed system.
 - `remixctl kernel update` prints that `kernel-ogc` updates are delivered
   through signed remix updates.
-- See `docs/updating.md` for user-facing behavior and `docs/releasing.md` for
-  the signed release workflow.
+- See `docs/updating.md` for details.
 
-### CI and release workflows
+### Signed releases and CI
 
-- `.github/workflows/ci.yml` runs on pushes/PRs/manual dispatch: builds and
-  tests both first-party apps, runs update-pipeline/release-helper tests,
-  validates kickstarts, builds remix and `kernel-ogc*` RPMs, and verifies
-  manifest generation. It has no signing secret and never publishes.
-- `.github/workflows/release.yml` runs manually and on a daily OGC watcher
-  schedule. It builds RPMs, generates and signs `remix-update.json`, and creates
-  a **draft** GitHub Release with RPMs + manifest + signature. The maintainer
-  reviews and clicks **Publish release**. Manual inputs: `sequence`,
-  `release_tag`, `include_kineticwe`, `build_iso`.
-- The OGC watcher compares the verified OGC kernel EVR with the latest published
-  manifest and skips while a draft is pending review. KineticWE has a manual
-  `include_kineticwe` input plus an optional scheduled watcher enabled by the
-  repository Actions variable `WATCH_KINETICWE=true`.
-- ISO builds stay out of git: `build_iso=true` uploads the ISO as a workflow
-  artifact (not attached to the GitHub Release); local builds write to
-  `out/iso/`.
-- GitHub prerequisites: Actions workflow permissions set to **Read and write**,
-  repository secret `MINISIGN_SECRET_KEY` containing the full private key, and
-  offline backups of `remix-update.key` + `remix-update.pub`. Never commit the
-  private key; `.gitignore` ignores `*.key`.
+- Signed remix updates are published as GitHub Releases from this repository
+  and applied only by user-triggered `remixctl update`.
+- `.github/workflows/ci.yml` builds and tests the repository on pushes, pull
+  requests, and manual dispatch; it does not publish releases.
+- `.github/workflows/release.yml` builds update assets and creates a **draft**
+  GitHub Release; the maintainer reviews the draft and publishes it manually.
+- ISO files stay out of git. The ISO is built locally or, when explicitly
+  requested, uploaded as a workflow artifact only.
 
 ## Build pipeline
 
@@ -406,7 +393,7 @@ fedora-kwe-remix/
 │   ├── validate-kickstart.sh
 │   ├── test_update_pipeline.py
 │   └── test_release_helpers.py
-└── docs/                    # updating.md, releasing.md, vm-testing.md
+└── docs/                    # updating.md
 ```
 
 ## Building inside devbox
@@ -436,8 +423,7 @@ containing `inst.ks=hd:LABEL=FEDORA-KWE-REMIX-45:/fedora-kwe-remix.ks`.
   remix marker, repo configs, wallpaper, greeter, packages, and helper identify
   the remix.
 - Releases are drafted by CI and require manual review/publication. Scheduled
-  watchers skip while a draft is pending; the KineticWE watcher is opt-in with
-  `WATCH_KINETICWE=true`.
+  watchers are maintainer-configured and skip while a draft is pending.
 - There is no automated snapshot/rollback integration beyond restoring the
   previous versionlock file if a DNF transaction fails.
 - The existing ISO built before the update pipeline lacks `remixctl` signed
