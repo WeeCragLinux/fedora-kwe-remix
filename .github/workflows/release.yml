@@ -1,0 +1,314 @@
+name: Release and update watchers
+
+on:
+  workflow_dispatch:
+    inputs:
+      sequence:
+        description: "Update sequence (leave blank to auto-increment)"
+        required: false
+        default: ""
+      release_tag:
+        description: "Release tag (leave blank for update-45-<sequence>)"
+        required: false
+        default: ""
+      include_kineticwe:
+        description: "Include latest KineticWE packages from theblackdon/kwee COPR"
+        required: false
+        type: boolean
+        default: false
+      build_iso:
+        description: "Build ISO as a workflow artifact (not committed or released)"
+        required: false
+        type: boolean
+        default: false
+  schedule:
+    - cron: "0 6 * * *"
+
+permissions:
+  contents: write
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    container: fedora:45
+    outputs:
+      run: ${{ steps.decide.outputs.run }}
+      include_kineticwe: ${{ steps.decide.outputs.include_kineticwe }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install check dependencies
+        run: |
+          dnf -y install git curl jq tar gzip xz rpm python3 skopeo
+          mkdir -p /run
+          touch /run/.containerenv /etc/fedora-kwe-remix-devbox
+
+      - name: Check for a new OGC kernel
+        id: ogc
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            echo "needed=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          python3 scripts/fetch-ogc-rpms.py --root .
+          KERNEL_RELEASE="$(python3 -c 'import json; print(json.load(open("build/cache/ogc-rpms/source.json"))["kernel_release"])')"
+          NEEDED="$(python3 scripts/release-needed.py \
+            --repo "$GITHUB_REPOSITORY" \
+            --component ogc \
+            --kernel-release "$KERNEL_RELEASE")"
+          echo "needed=$NEEDED" >> "$GITHUB_OUTPUT"
+
+      - name: Check for a KineticWE update (optional watcher)
+        id: kineticwe
+        if: github.event_name == 'schedule' && vars.WATCH_KINETICWE == 'true'
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          dnf -y install dnf5-plugins dnf-plugins-core
+          rpm --import packages/fedora-kwe-remix-release/RPM-GPG-KEY-theblackdon-kwee
+          if ! dnf repolist --enabled 2>/dev/null | grep -q "theblackdon/kwee"; then
+            dnf -y copr enable theblackdon/kwee
+          fi
+          dnf -y makecache --refresh
+          NEEDED="$(python3 scripts/release-needed.py \
+            --repo "$GITHUB_REPOSITORY" \
+            --component kineticwe)"
+          echo "needed=$NEEDED" >> "$GITHUB_OUTPUT"
+
+      - name: Decide whether to build a draft release
+        id: decide
+        shell: bash
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          INPUT_INCLUDE_KINETICWE: ${{ inputs.include_kineticwe }}
+          OGC_NEEDED: ${{ steps.ogc.outputs.needed }}
+          KINETICWE_NEEDED: ${{ steps.kineticwe.outputs.needed }}
+        run: |
+          if [ "$EVENT_NAME" = "workflow_dispatch" ]; then
+            echo "run=true" >> "$GITHUB_OUTPUT"
+            if [ "$INPUT_INCLUDE_KINETICWE" = "true" ]; then
+              echo "include_kineticwe=true" >> "$GITHUB_OUTPUT"
+            else
+              echo "include_kineticwe=false" >> "$GITHUB_OUTPUT"
+            fi
+            exit 0
+          fi
+          RUN=false
+          INCLUDE=false
+          if [ "$OGC_NEEDED" = "true" ] || [ "$KINETICWE_NEEDED" = "true" ]; then
+            RUN=true
+          fi
+          if [ "$KINETICWE_NEEDED" = "true" ]; then
+            INCLUDE=true
+          fi
+          echo "run=$RUN" >> "$GITHUB_OUTPUT"
+          echo "include_kineticwe=$INCLUDE" >> "$GITHUB_OUTPUT"
+
+  build:
+    needs: check
+    if: needs.check.outputs.run == 'true'
+    runs-on: ubuntu-latest
+    container: fedora:45
+    outputs:
+      sequence: ${{ steps.meta.outputs.sequence }}
+      tag: ${{ steps.meta.outputs.tag }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install build dependencies
+        run: |
+          dnf -y install \
+            git curl wget tar gzip bzip2 xz rsync jq skopeo \
+            rpm-build rpmdevtools createrepo_c dnf-plugins-core dnf5-plugins \
+            pykickstart xorriso isomd5sum lorax mtools dosfstools genisoimage \
+            squashfs-tools gawk grub2-tools-extra cmake cmake-rpm-macros \
+            ninja-build gcc-c++ \
+            gtk4-devel gtkmm4.0-devel libadwaita-devel glib2-devel \
+            glibmm2.68-devel json-glib-devel pkgconf-pkg-config \
+            desktop-file-utils appstream xorg-x11-server-Xvfb minisign python3
+          mkdir -p /run
+          touch /run/.containerenv /etc/fedora-kwe-remix-devbox
+
+      - name: Fetch verified inputs
+        shell: bash
+        env:
+          BUILD_ISO: ${{ inputs.build_iso }}
+          INCLUDE_KINETICWE: ${{ needs.check.outputs.include_kineticwe }}
+        run: |
+          if [ "$BUILD_ISO" = "true" ]; then
+            bash scripts/fetch-inputs.sh
+          elif [ "$INCLUDE_KINETICWE" = "true" ]; then
+            KWE_FETCH_BASE_ISO=0 bash scripts/fetch-inputs.sh
+          else
+            python3 scripts/fetch-ogc-rpms.py --root .
+          fi
+
+      - name: Build RPMs
+        run: |
+          bash scripts/build-rpms.sh
+          bash scripts/build-ogc-rpms.sh
+
+      - name: Test update pipeline
+        run: python3 -m unittest discover -s tests -p 'test_*.py' -v
+
+      - name: Determine update sequence and tag
+        id: meta
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          INPUT_SEQUENCE: ${{ inputs.sequence }}
+          INPUT_TAG: ${{ inputs.release_tag }}
+        run: |
+          SEQUENCE="$INPUT_SEQUENCE"
+          if [ -z "$SEQUENCE" ]; then
+            SEQUENCE="$(python3 scripts/next-release-sequence.py --repo "$GITHUB_REPOSITORY")"
+          fi
+          case "$SEQUENCE" in
+            ''|*[!0-9]*) echo "Invalid sequence: $SEQUENCE" >&2; exit 1 ;;
+          esac
+          if [ "$SEQUENCE" -le 0 ]; then
+            echo "Sequence must be positive" >&2
+            exit 1
+          fi
+          TAG="$INPUT_TAG"
+          if [ -z "$TAG" ]; then
+            TAG="update-45-$SEQUENCE"
+          fi
+          case "$TAG" in
+            *[!A-Za-z0-9._+-]*) echo "Invalid tag: $TAG" >&2; exit 1 ;;
+          esac
+          echo "sequence=$SEQUENCE" >> "$GITHUB_OUTPUT"
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+          echo "Release tag: $TAG; sequence: $SEQUENCE"
+
+      - name: Assemble release assets
+        shell: bash
+        env:
+          INCLUDE_KINETICWE: ${{ needs.check.outputs.include_kineticwe }}
+        run: |
+          rm -rf release-assets && mkdir -p release-assets/assets
+          cp build/rpmbuild/RPMS/noarch/fedora-kwe-remix-*.rpm release-assets/assets/
+          cp build/rpmbuild/RPMS/x86_64/kernel-ogc-[0-9]*.rpm release-assets/assets/
+          cp build/rpmbuild/RPMS/x86_64/kernel-ogc-core-[0-9]*.rpm release-assets/assets/
+          cp build/rpmbuild/RPMS/x86_64/kernel-ogc-modules-[0-9]*.rpm release-assets/assets/
+          cp build/rpmbuild/RPMS/x86_64/kernel-ogc-devel-[0-9]*.rpm release-assets/assets/
+          cp build/rpmbuild/RPMS/x86_64/weecrag-kwe-welcome-[0-9]*.rpm release-assets/assets/
+          cp build/rpmbuild/RPMS/x86_64/weecrag-system-loadout-[0-9]*.rpm release-assets/assets/
+          if [ "$INCLUDE_KINETICWE" = "true" ]; then
+            cp build/cache/copr-rpms/kineticwe-[0-9]*.rpm release-assets/assets/
+            cp build/cache/copr-rpms/kineticwe-noctalia-[0-9]*.rpm release-assets/assets/
+            cp build/cache/copr-rpms/kineticwe-greeter-[0-9]*.rpm release-assets/assets/
+            cp build/cache/copr-rpms/xdg-desktop-portal-kwe-[0-9]*.rpm release-assets/assets/
+          fi
+          ls -lh release-assets/assets
+
+      - name: Generate and sign update manifest
+        shell: bash
+        env:
+          MINISIGN_SECRET_KEY: ${{ secrets.MINISIGN_SECRET_KEY }}
+          SEQUENCE: ${{ steps.meta.outputs.sequence }}
+          TAG: ${{ steps.meta.outputs.tag }}
+        run: |
+          python3 scripts/make-remix-update-manifest.py \
+            --assets-dir release-assets/assets \
+            --output release-assets/assets/remix-update.json \
+            --sequence "$SEQUENCE" \
+            --release-tag "$TAG"
+          if [ -z "$MINISIGN_SECRET_KEY" ]; then
+            echo "MINISIGN_SECRET_KEY secret is not configured" >&2
+            exit 1
+          fi
+          python3 - <<'PY'
+          import os
+          from pathlib import Path
+          key = os.environ["MINISIGN_SECRET_KEY"].replace("\r\n", "\n").strip() + "\n"
+          path = Path("/tmp/minisign-release.key")
+          path.write_text(key, encoding="utf-8")
+          os.chmod(path, 0o600)
+          PY
+          trap 'rm -f /tmp/minisign-release.key' EXIT
+          minisign -S -s /tmp/minisign-release.key \
+            -m release-assets/assets/remix-update.json \
+            -x release-assets/assets/remix-update.json.minisig
+          minisign -V -q -p packaging/remix-update.pub \
+            -m release-assets/assets/remix-update.json \
+            -x release-assets/assets/remix-update.json.minisig
+
+      - name: Write release notes
+        shell: bash
+        env:
+          SEQUENCE: ${{ steps.meta.outputs.sequence }}
+          TAG: ${{ steps.meta.outputs.tag }}
+          INCLUDE_KINETICWE: ${{ needs.check.outputs.include_kineticwe }}
+        run: |
+          cat > release-assets/release-notes.md <<EOF
+          # Fedora KWE Remix update $SEQUENCE
+
+          Release tag: \`$TAG\`
+          KineticWE update included: \`$INCLUDE_KINETICWE\`
+
+          ## Review checklist
+
+          - [ ] Review asset list and manifest package versions
+          - [ ] Verify minisign signature:
+            \`minisign -V -p packaging/remix-update.pub -m remix-update.json -x remix-update.json.minisig\`
+          - [ ] Optional VM test with \`sudo remixctl update\`
+          - [ ] Publish this draft release to make it available to users
+
+          ## Packages
+
+          EOF
+          python3 - <<'PY' >> release-assets/release-notes.md
+          import json
+          from pathlib import Path
+          manifest = json.loads(Path("release-assets/assets/remix-update.json").read_text())
+          for package in manifest["packages"]:
+              print(f"- {package['name']}-{package['evr']}.{package['arch']}")
+          PY
+
+      - name: Upload release assets artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: release-assets
+          path: release-assets/
+          retention-days: 14
+
+      - name: Build ISO artifact (optional)
+        if: inputs.build_iso == true
+        run: bash scripts/build-iso.sh
+
+      - name: Upload ISO artifact
+        if: inputs.build_iso == true
+        uses: actions/upload-artifact@v4
+        with:
+          name: iso-artifact
+          path: out/iso/fedora-kwe-remix-45-x86_64.iso*
+          retention-days: 14
+
+  publish-draft:
+    needs: [check, build]
+    if: needs.check.outputs.run == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: release-assets
+          path: release-assets
+
+      - name: Create draft GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ needs.build.outputs.tag }}
+          SEQUENCE: ${{ needs.build.outputs.sequence }}
+        run: |
+          gh release create "$TAG" \
+            --repo "$GITHUB_REPOSITORY" \
+            --draft \
+            --target "$GITHUB_SHA" \
+            --title "Fedora KWE Remix update $SEQUENCE" \
+            --notes-file release-assets/release-notes.md \
+            release-assets/assets/*

@@ -1,0 +1,89 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-test:
+    runs-on: ubuntu-latest
+    container: fedora:45
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install build dependencies
+        run: |
+          dnf -y install \
+            git curl wget tar gzip bzip2 xz rsync jq skopeo \
+            rpm-build rpmdevtools createrepo_c dnf-plugins-core dnf5-plugins \
+            pykickstart xorriso isomd5sum lorax mtools dosfstools genisoimage \
+            squashfs-tools gawk grub2-tools-extra cmake cmake-rpm-macros \
+            ninja-build gcc-c++ \
+            gtk4-devel gtkmm4.0-devel libadwaita-devel glib2-devel \
+            glibmm2.68-devel json-glib-devel pkgconf-pkg-config \
+            desktop-file-utils appstream xorg-x11-server-Xvfb minisign python3
+          mkdir -p /run
+          touch /run/.containerenv /etc/fedora-kwe-remix-devbox
+
+      - name: Build and test KWE Welcome
+        run: |
+          cmake -S apps/weecrag-kwe-welcome -B apps/weecrag-kwe-welcome/build \
+            -G Ninja -DCMAKE_BUILD_TYPE=Debug -DBUILD_TESTING=ON
+          cmake --build apps/weecrag-kwe-welcome/build -j"$(nproc)"
+          ctest --test-dir apps/weecrag-kwe-welcome/build --output-on-failure
+
+      - name: Build and test KWE System Loadout
+        run: |
+          cmake -S apps/weecrag-system-loadout -B apps/weecrag-system-loadout/build \
+            -G Ninja -DCMAKE_BUILD_TYPE=Debug -DBUILD_TESTING=ON
+          cmake --build apps/weecrag-system-loadout/build -j"$(nproc)"
+          ctest --test-dir apps/weecrag-system-loadout/build --output-on-failure
+
+      - name: Test update pipeline and release helpers
+        run: python3 -m unittest discover -s tests -p 'test_*.py' -v
+
+      - name: Validate kickstarts
+        run: bash tests/validate-kickstart.sh
+
+      - name: Build remix RPMs
+        run: bash scripts/build-rpms.sh
+
+      - name: Fetch and verify OGC kernel RPMs
+        run: python3 scripts/fetch-ogc-rpms.py --root .
+
+      - name: Build kernel-ogc RPMs
+        run: bash scripts/build-ogc-rpms.sh
+
+      - name: Verify release manifest generation
+        run: |
+          rm -rf build/manifest-test && mkdir -p build/manifest-test
+          cp build/rpmbuild/RPMS/noarch/fedora-kwe-remix-*.rpm build/manifest-test/
+          cp build/rpmbuild/RPMS/x86_64/kernel-ogc-[0-9]*.rpm build/manifest-test/
+          cp build/rpmbuild/RPMS/x86_64/kernel-ogc-core-[0-9]*.rpm build/manifest-test/
+          cp build/rpmbuild/RPMS/x86_64/kernel-ogc-modules-[0-9]*.rpm build/manifest-test/
+          cp build/rpmbuild/RPMS/x86_64/kernel-ogc-devel-[0-9]*.rpm build/manifest-test/
+          cp build/rpmbuild/RPMS/x86_64/weecrag-kwe-welcome-[0-9]*.rpm build/manifest-test/
+          cp build/rpmbuild/RPMS/x86_64/weecrag-system-loadout-[0-9]*.rpm build/manifest-test/
+          python3 scripts/make-remix-update-manifest.py \
+            --assets-dir build/manifest-test \
+            --output build/manifest-test/remix-update.json \
+            --sequence 1 \
+            --release-tag update-45-1
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+          manifest = json.loads(Path("build/manifest-test/remix-update.json").read_text())
+          names = {entry["name"] for entry in manifest["packages"]}
+          for required in (
+              "kernel-ogc", "kernel-ogc-core", "kernel-ogc-modules", "kernel-ogc-devel",
+              "weecrag-kwe-welcome", "weecrag-system-loadout", "fedora-kwe-remix-kernel",
+          ):
+              assert required in names, (required, sorted(names))
+          assert manifest["sequence"] == 1
+          assert manifest["fedora"] == "45"
+          PY
