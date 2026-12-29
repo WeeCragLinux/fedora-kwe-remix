@@ -17,7 +17,7 @@ navigation and provides seven sections:
 - **Wallpapers** — clone/update TheBlackDon, LinuxGamerLife, and WeeCrag
   wallpaper repositories with git into `~/Pictures/Wallpapers/...`
 
-The current package release is **2.6.4-1**.
+The current package release is **2.6.5-1**.
 
 ## Naming
 

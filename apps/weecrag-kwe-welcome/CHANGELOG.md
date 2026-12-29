@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.6.5 - 2026-12-29
+
+- Update About wording for KWE System Loadout and list the C++20, GTK 4
+  (gtkmm 4), and libadwaita stack.
+
+
 ## 2.6.4 - 2026-12-29
 
 - Fix vertical clipping of the slider value numbers from 1–20.

@@ -26,6 +26,7 @@
   <url type="homepage">https://github.com/weecrag/fedora-kwe-remix</url>
   <content_rating type="oars-1.1" />
   <releases>
+    <release version="2.6.5" date="2026-12-29"><description><p>Update About text and build stack details.</p></description></release>
     <release version="2.6.4" date="2026-12-29"><description><p>Fix slider value clipping and repaint artifacts.</p></description></release>
     <release version="2.6.3" date="2026-12-29"><description><p>Remove Brave from the browser list and improve text wrapping.</p></description></release>
     <release version="2.6.2" date="2026-12-29"><description><p>Update guide/help docs for signed GitHub Releases updates and KWE System Loadout.</p></description></release>

@@ -1,5 +1,5 @@
 Name:           weecrag-kwe-welcome
-Version:        2.6.4
+Version:        2.6.5
 Release:        1%{?dist}
 Summary:        First-login welcome helper for Fedora KWE Remix
 
@@ -68,6 +68,9 @@ appstreamcli validate --no-net %{buildroot}%{_datadir}/metainfo/com.weecrag.kwe-
 %{_datadir}/icons/hicolor/scalable/actions/wc-*-symbolic.svg
 
 %changelog
+* Tue Dec 29 2026 WeeCrag - 2.6.5-1
+- Update About credits and wording, including the C++20/GTK 4/gtkmm/libadwaita stack
+
 * Tue Dec 29 2026 WeeCrag - 2.6.4-1
 - Fix vertical clipping of the slider value numbers and repaint artifacts
 

@@ -2497,8 +2497,9 @@ void Window::show_about() {
     m_about->set_version(WEECRAG_KWE_WELCOME_VERSION);
     m_about->set_comments(
         "A first-login welcome helper for Fedora KWE Remix with DNF download "
-        "tuning, update guidance, LGL System Loadout installation, and first "
-        "browser selection.\n\nBuilt with GTK 4 and libadwaita.");
+        "tuning, update guidance, KWE System Loadout installation, and first "
+        "browser selection.\n\nBuilt with C++20, GTK 4 (gtkmm 4), and "
+        "libadwaita.");
     m_about->set_website("https://github.com/WeeCragLinux/fedora-kwe-remix");
     m_about->set_website_label("Project page and issue tracker");
     m_about->set_authors({"WeeCrag"});
