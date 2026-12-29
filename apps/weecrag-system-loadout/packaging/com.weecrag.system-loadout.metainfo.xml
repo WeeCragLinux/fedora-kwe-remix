@@ -213,6 +213,9 @@
         </ul>
       </description>
     </release>
+    <release version="1.0.4" date="2026-12-29">
+      <description><p>Update About/Credits wording and list the build stack.</p></description>
+    </release>
     <release version="1.0.3" date="2026-12-29">
       <description>
         <p>Card text clipping fixed, catalogue updated with Herdr, Kdenlive and Punktfunk, and Zed removed.</p>

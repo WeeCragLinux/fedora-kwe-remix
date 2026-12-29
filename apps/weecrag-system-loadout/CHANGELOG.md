@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.0.4 - 2026-12-29
+
+- Point About credits to WeeCrag and credit the fork from LGL System Loadout.
+- List C++20, GTK 4 (gtkmm 4), and libadwaita in About.
+
+
 ## 1.0.1 - 2026-12-29
 
 - Match KWE Welcome theming and layout.

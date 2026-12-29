@@ -503,14 +503,11 @@ void Window::showAbout()
         m_about->set_version(LOADOUT_VERSION);
         m_about->set_comments(
             "Prepare Fedora KWE Remix for gaming, content creation, and development without "
-            "the terminal. Forked from KWE System Loadout.\n\nBuilt with GTK 4.");
-        m_about->set_website("https://github.com/WeeCragLinux");
+            "the terminal. Forked from LGL System Loadout.\n\nBuilt with C++20, GTK 4 "
+            "(gtkmm 4), and libadwaita.");
+        m_about->set_website("https://github.com/WeeCragLinux/fedora-kwe-remix");
         m_about->set_website_label("Project page and issue tracker");
-        m_about->set_authors(
-            {wrapCredit("LinuxGamerLife https://www.youtube.com/@linuxgamerlife")});
-        m_about->add_credit_section(
-            "Support",
-            {wrapCredit("Support development on Ko-fi https://ko-fi.com/G2G3V70LW")});
+        m_about->set_authors({wrapCredit("WeeCrag https://github.com/WeeCragLinux")});
         m_about->add_credit_section(
             "Legal",
             {wrapCredit("All product names, logos and brands are the property of their respective "
