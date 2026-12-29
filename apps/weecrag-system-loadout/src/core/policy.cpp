@@ -98,6 +98,8 @@ const std::vector<Op> &allowList()
         {"/usr/bin/dnf", {fixed("copr"), fixed("enable"), fixed("-y"), coprRepo()}},
         {"/usr/bin/dnf", {fixed("config-manager"), fixed("addrepo"),
                           fixed("--from-repofile"), filePathRun()}},
+        {"/usr/bin/dnf", {fixed("config-manager"), fixed("addrepo"),
+                          fixed("--from-repofile"), filePathRun(), fixed("--overwrite")}},
         {"/usr/bin/dnf", {fixed("clean"), fixed("all")}},
         {"/usr/bin/dnf",
          {fixed("-y"), fixed("install"), fixed("--skip-unavailable"), package()}},

@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.0.5 - 2026-12-29
+
+- Make the Punktfunk repository add step repeatable with `--overwrite`.
+
+
 ## 1.0.4 - 2026-12-29
 
 - Point About credits to WeeCrag and credit the fork from LGL System Loadout.

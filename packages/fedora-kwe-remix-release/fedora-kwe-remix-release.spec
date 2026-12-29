@@ -65,7 +65,7 @@ rpm --import /etc/pki/rpm-gpg/RPM-GPG-KEY-punktfunk-repository || :
 %changelog
 * Tue Dec 29 2026 Fedora KWE Remix <noreply@example.invalid> - 45-4
 - Ship and import Punktfunk package and repository GPG keys
-- Refresh the embedded local repository with KWE System Loadout 1.0.4
+- Refresh the embedded local repository with KWE System Loadout 1.0.5
 
 * Tue Dec 29 2026 Fedora KWE Remix <noreply@example.invalid> - 45-3
 - Add a persistent local remix DNF repository containing KWE System Loadout

@@ -26,6 +26,8 @@ void allowsTheInstallPlan()
     g_assert_true(allowed("/usr/bin/dnf", {"copr", "enable", "-y", "imput/helium"}));
     g_assert_true(allowed("/usr/bin/dnf", {"config-manager", "addrepo", "--from-repofile",
                                            "/run/lgl-a1B2c3/brave-browser.repo"}));
+    g_assert_true(allowed("/usr/bin/dnf", {"config-manager", "addrepo", "--from-repofile",
+                                           "/run/lgl-a1B2c3/punktfunk.repo", "--overwrite"}));
     g_assert_true(allowed("/usr/bin/flatpak",
                           {"install", "-y", "--system", "flathub", "com.vysp3r.ProtonPlus"}));
     g_assert_true(allowed("/usr/bin/systemctl", {"reboot"}));

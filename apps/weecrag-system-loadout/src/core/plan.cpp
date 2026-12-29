@@ -210,7 +210,7 @@ Steps catalogSteps(const std::string &key, const SystemInfo &system, const std::
                       "https://git.unom.io/api/packages/unom/rpm/fedora-45.repo"}),
                 step("punktfunk_repo_add", "Add the Punktfunk repository",
                      {"/usr/bin/dnf", "config-manager", "addrepo", "--from-repofile",
-                      repoFile(tmpDir, "punktfunk.repo")}),
+                      repoFile(tmpDir, "punktfunk.repo"), "--overwrite"}),
                 dnf("punktfunk_install", "Install Punktfunk", {"punktfunk-client"})};
     if (key.rfind("systools/", 0) == 0) {
         const std::string package = key.substr(std::string("systools/").size());
