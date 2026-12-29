@@ -1,5 +1,5 @@
 Name:           weecrag-kwe-welcome
-Version:        2.6.1
+Version:        2.6.2
 Release:        1%{?dist}
 Summary:        First-login welcome helper for Fedora KWE Remix
 
@@ -68,6 +68,11 @@ appstreamcli validate --no-net %{buildroot}%{_datadir}/metainfo/com.weecrag.kwe-
 %{_datadir}/icons/hicolor/scalable/actions/wc-*-symbolic.svg
 
 %changelog
+* Tue Dec 29 2026 WeeCrag - 2.6.2-1
+- Update Updating Guide and help/README docs for signed GitHub Releases
+  updates and KWE System Loadout; include weecrag-system-loadout in locks
+- Point About website to the WeeCragLinux GitHub repository
+
 * Tue Dec 29 2026 WeeCrag - 2.6.1-1
 - Fix two-digit download slider value width
 - Use KWE System Loadout icon and LOCAL REMIX REPO source chip on the

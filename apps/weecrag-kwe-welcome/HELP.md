@@ -41,9 +41,10 @@ library was updated. KWE Welcome does not reboot for you.
 
 Remix-managed packages are version-locked. Normal `dnf upgrade` updates Fedora
 and apps, but never moves KineticWE, `kernel-ogc*`, or Fedora KWE Remix
-packages. Only `remixctl update` can apply a newer remix update published by
-the maintainer. Until a remix update source is configured, those packages stay
-at the versions shipped in the installed remix image.
+packages. Only `remixctl update` can apply a newer remix update published by the
+maintainer on GitHub Releases. It verifies the minisign signature and RPM
+hashes before installing, then re-applies version locks. Draft releases are not
+visible until the maintainer publishes them.
 
 ## Updating Guide
 
@@ -51,15 +52,13 @@ The **Updating Guide** section explains the difference between normal DNF update
 and `remixctl update`, lists the version-locked remix packages, and describes
 how stock Fedora kernels and `kernel-ogc` are handled.
 
-## LGL Loadout
+## System Loadout
 
-LGL System Loadout is not preinstalled in Fedora KWE Remix. Use the header
-action on the **LGL Loadout** section to install `lgl-system-loadout` from the
-configured `linuxgamerlife/lgl-toolkit` COPR repository. Once installed, the
-header action changes to **Open LGL Loadout**.
-
-LGL is a normal user app, so it updates through DNF and through
-`remixctl update`.
+KWE System Loadout is not preinstalled in Fedora KWE Remix. Use the header
+action on the **System Loadout** section to install `weecrag-system-loadout`
+from the local remix DNF repository. Once installed, the header action changes
+to **Open System Loadout**, and the package is version-locked and updated
+through signed remix updates.
 
 ## First Browser
 
@@ -79,7 +78,7 @@ tries to set it as the default handler for web links.
 
 The app runs as your normal user. Privileged work runs only in the small
 allowlisted helper through polkit. The helper accepts only fixed operations:
-DNF download setting, system update, LGL install, and the allowlisted browser
+DNF download setting, system update, System Loadout install, and the allowlisted browser
 installations. It does not accept arbitrary package names, repository URLs, or
 shell commands.
 

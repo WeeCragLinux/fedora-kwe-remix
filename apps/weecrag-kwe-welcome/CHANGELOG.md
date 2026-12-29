@@ -1,5 +1,18 @@
 # Changelog
 
+## 2.6.2 - 2026-12-29
+
+- Update the Updating Guide and help/README documentation for signed GitHub
+  Releases updates and KWE System Loadout.
+- Include `weecrag-system-loadout` in the version-locked package list.
+- Point the About website at the WeeCragLinux GitHub repository.
+
+## 2.6.1 - 2026-12-29
+
+- Fix two-digit download slider value width.
+- Use the KWE System Loadout icon and LOCAL REMIX REPO source chip on the
+  System Loadout page.
+
 ## 2.6.0 - 2026-12-29
 
 - Install KWE System Loadout on demand from the local remix DNF repository.

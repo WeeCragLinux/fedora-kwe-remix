@@ -933,16 +933,18 @@ void Window::build_guide_page() {
                  "weecrag-kwe-welcome\n"
                  "KineticWE: kineticwe, kineticwe-noctalia, kineticwe-greeter, "
                  "xdg-desktop-portal-kwe\n"
+                 "weecrag-system-loadout (if installed)\n"
                  "OGC kernel: kernel-ogc, kernel-ogc-core, kernel-ogc-modules, "
                  "kernel-ogc-devel (if installed)");
   add_guide_card(*page, "How remix updates work",
-                 "Only a newer remix update published by the maintainer can "
-                 "change the locked packages, and only when remixctl update "
-                 "runs. Upstream KineticWE COPR builds do not move them "
-                 "automatically.\n\nUntil the remix update source is configured, "
-                 "the locked packages stay at the versions shipped in the "
-                 "installed remix image while normal Fedora and app updates "
-                 "continue as usual.");
+                 "Only a newer signed remix update published by the maintainer "
+                 "on GitHub Releases can change the locked packages, and only "
+                 "when remixctl update runs. Upstream KineticWE COPR builds do "
+                 "not move them automatically.\n\nremixctl update verifies the "
+                 "manifest signature with minisign, checks every RPM hash and "
+                 "metadata, installs the verified packages, re-applies version "
+                 "locks, and records the applied update. Draft releases are not "
+                 "visible until the maintainer publishes them.");
   add_guide_card(*page, "Stock kernel and OGC kernel",
                  "Stock Fedora kernel packages update normally through DNF and "
                  "through remixctl update. kernel-ogc is a separate package "
@@ -956,7 +958,8 @@ void Window::build_guide_page() {
                  "installed. LGL and browsers that you install are normal user "
                  "apps and update through DNF or Flatpak, including through "
                  "remixctl update.\n\nUse sudo remixctl status to see the "
-                 "running/default kernel and package families.");
+                 "running/default kernel, package families, update source, "
+                 "public key, and applied remix update.");
 
   m_stack.add(*page, "guide");
 }
@@ -2458,7 +2461,7 @@ void Window::show_about() {
         "A first-login welcome helper for Fedora KWE Remix with DNF download "
         "tuning, update guidance, LGL System Loadout installation, and first "
         "browser selection.\n\nBuilt with GTK 4 and libadwaita.");
-    m_about->set_website("https://github.com/weecrag/fedora-kwe-remix");
+    m_about->set_website("https://github.com/WeeCragLinux/fedora-kwe-remix");
     m_about->set_website_label("Project page and issue tracker");
     m_about->set_authors({"WeeCrag"});
     m_about->set_license_type(Gtk::License::MIT_X11);

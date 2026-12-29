@@ -11,13 +11,13 @@ navigation and provides seven sections:
 - **Update** — runs `remixctl update` with a live activity log
 - **Updating Guide** — explains normal DNF updating vs `remixctl update`,
   version-locked remix packages, and the stock/OGC kernel split
-- **LGL Loadout** — installs `lgl-system-loadout` on demand (not preinstalled)
+- **System Loadout** — installs `weecrag-system-loadout` on demand from the local remix repo (not preinstalled)
 - **First Browser** — select, install, and set a default browser from the
   browser list synced from LGL System Loadout 3.0.2-4
 - **Wallpapers** — clone/update TheBlackDon, LinuxGamerLife, and WeeCrag
   wallpaper repositories with git into `~/Pictures/Wallpapers/...`
 
-The current package release is **2.6.1-1**.
+The current package release is **2.6.2-1**.
 
 ## Naming
 
@@ -39,21 +39,20 @@ This is the LGL GTK application standard adapted to the WeeCrag naming scheme.
 - Version-locked remix packages are skipped by normal DNF:
   - `fedora-kwe-remix-release`, `-wallpapers`, `-desktop`, `-kernel`,
     `-grub-theme`
-  - `weecrag-kwe-welcome`
+  - `weecrag-kwe-welcome`, `weecrag-system-loadout` (when installed)
   - `kineticwe`, `kineticwe-noctalia`, `kineticwe-greeter`,
     `xdg-desktop-portal-kwe`
   - `kernel-ogc`, `kernel-ogc-core`, `kernel-ogc-modules`,
     `kernel-ogc-devel` (if installed)
 - `remixctl update` does everything normal DNF does for updating, updates
-  Flatpak apps when installed, and then applies a remix update on top if the
-  maintainer has published one.
+  Flatpak apps when installed, and then applies a newer signed remix update
+  from GitHub Releases if the maintainer has published one.
 - Stock Fedora kernel packages are not version-locked and update through both
   DNF and `remixctl update`.
-- The signed GitHub Releases remix update source is deferred until the system
-  is stable; until configured, the locked packages stay at the installed ISO
-  versions while normal updates continue.
+- The signed update manifest is verified with minisign before any locked package
+  is touched; draft releases are ignored until published.
 
-The next ISO enforces these version locks and includes this app as
+The ISO enforces these version locks and includes this app as
 `weecrag-kwe-welcome`.
 
 ## First Browser catalog
@@ -115,7 +114,7 @@ desktop and metainfo files, and installs the hicolor icons.
 ## Test on a system before image integration
 
 ```bash
-sudo dnf reinstall ./weecrag-kwe-welcome-2.6.1-1.fc45.x86_64.rpm
+sudo dnf reinstall ./weecrag-kwe-welcome-2.6.2-1.fc45.x86_64.rpm
 weecrag-kwe-welcome --autostart
 ```
 
@@ -149,10 +148,9 @@ Implemented per `gtk-desktop-application-standard.md`:
 
 Documented deviations / deferred pieces:
 
-- COPR publishing and GitHub Actions CI are not active yet; workflow and COP
-  Makefile are present for a public repository.
-- About uses WeeCrag as author and the remix repository as project page; it
-  omits LGL YouTube/Ko-fi support links because this is a WeeCrag app.
-- The remix update source and versionlock tooling are planned for the next ISO
-  build; the app test RPM explains that model and calls the installed
-  `remixctl update`.
+- The app is built and released from the root Fedora KWE Remix repo and its
+  GitHub Actions workflows; it does not have a separate GitHub repo/COPR.
+- About uses WeeCrag as author and the WeeCragLinux remix repository as project
+  page; it omits LGL YouTube/Ko-fi support links because this is a WeeCrag app.
+- Signed GitHub Releases update support and versionlock tooling are delivered
+  by the root remix repo; the Update section calls `remixctl update`.

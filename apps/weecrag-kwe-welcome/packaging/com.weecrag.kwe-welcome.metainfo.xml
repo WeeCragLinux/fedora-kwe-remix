@@ -13,7 +13,7 @@
       KWE Welcome is the first-login setup helper for Fedora KWE Remix. It opens
       on a Welcome screen with basic sections for DNF parallel download
       tuning, running system updates, explaining how updates and version locks
-      work, installing LGL System Loadout on demand, and choosing a first web
+      work, installing KWE System Loadout on demand, and choosing a first web
       browser.
     </p>
     <p>
@@ -26,6 +26,7 @@
   <url type="homepage">https://github.com/weecrag/fedora-kwe-remix</url>
   <content_rating type="oars-1.1" />
   <releases>
+    <release version="2.6.2" date="2026-12-29"><description><p>Update guide/help docs for signed GitHub Releases updates and KWE System Loadout.</p></description></release>
     <release version="2.6.1" date="2026-12-29"><description><p>Fix two-digit slider value width and System Loadout icon/labels.</p></description></release>
     <release version="2.6.0" date="2026-12-29">
       <description><p>Install KWE System Loadout on demand from the local remix repository and version-lock it after installation.</p></description>

@@ -9,8 +9,8 @@ opens on a Welcome screen and provides five basic areas:
 - **Update** — runs `/usr/bin/remixctl update` after confirmation and admin
   authentication.
 - **Updating Guide** — read-only explanation of updating and version locking.
-- **LGL Loadout** — optionally installs `lgl-system-loadout` from the
-  configured LGL Toolkit COPR repository.
+- **System Loadout** — optionally installs `weecrag-system-loadout` from the
+  local remix DNF repository and runs `remixctl lock` afterward.
 - **First Browser** — choose one browser from a catalog synced from LGL System
   Loadout and install it from the browser's fixed upstream source, then set
   the user's default web handlers.
