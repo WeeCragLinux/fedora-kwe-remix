@@ -24,6 +24,7 @@ fedora-kwe-remix-grub-theme
 weecrag-kwe-welcome
 git
 fastfetch
+minisign
 %end
 
 %post --log=/var/log/fedora-kwe-remix-ks-post.log

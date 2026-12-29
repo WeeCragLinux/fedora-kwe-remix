@@ -1,5 +1,5 @@
 #!/bin/bash
-# Fetch and verify inputs for an offline-reproducible ISO build.
+# Fetch and verify inputs for ISO builds and signed update releases.
 # Runs inside the devbox distrobox. Only writes under build/cache/.
 set -euo pipefail
 
@@ -18,27 +18,37 @@ CHECKSUM_FILE="$ISO_DIR/Fedora-Everything-45-1.4-x86_64-CHECKSUM"
 
 mkdir -p "$ISO_DIR" "$CACHE/copr-rpms" "$CACHE/bin"
 
-# 1. Fedora 45 Everything netinstall base.
-if [ ! -f "$ISO_DIR/$ISO_NAME" ] || [ ! -f "$CHECKSUM_FILE" ]; then
-    curl -fsSL -o "$CHECKSUM_FILE" "$CHECKSUM_URL"
-    curl -fsSL -o "$ISO_DIR/$ISO_NAME.part" "$ISO_URL"
-    mv "$ISO_DIR/$ISO_NAME.part" "$ISO_DIR/$ISO_NAME"
+# 1. Fedora 45 Everything netinstall base (optional for update-only builds).
+if [ "${KWE_FETCH_BASE_ISO:-1}" != "0" ]; then
+    if [ ! -f "$ISO_DIR/$ISO_NAME" ] || [ ! -f "$CHECKSUM_FILE" ]; then
+        curl -fsSL -o "$CHECKSUM_FILE" "$CHECKSUM_URL"
+        curl -fsSL -o "$ISO_DIR/$ISO_NAME.part" "$ISO_URL"
+        mv "$ISO_DIR/$ISO_NAME.part" "$ISO_DIR/$ISO_NAME"
+    fi
+    expected_iso=$(grep -F "SHA256 ($ISO_NAME)" "$CHECKSUM_FILE" | awk '{print $4}')
+    actual_iso=$(sha256sum "$ISO_DIR/$ISO_NAME" | awk '{print $1}')
+    if [ -z "$expected_iso" ] || [ "$expected_iso" != "$actual_iso" ]; then
+        echo "ERROR: base ISO checksum mismatch" >&2
+        exit 1
+    fi
+    echo "base ISO OK: $actual_iso"
+else
+    echo "skipping base ISO fetch (KWE_FETCH_BASE_ISO=0)"
 fi
-expected_iso=$(grep -F "SHA256 ($ISO_NAME)" "$CHECKSUM_FILE" | awk '{print $4}')
-actual_iso=$(sha256sum "$ISO_DIR/$ISO_NAME" | awk '{print $1}')
-if [ -z "$expected_iso" ] || [ "$expected_iso" != "$actual_iso" ]; then
-    echo "ERROR: base ISO checksum mismatch" >&2
-    exit 1
-fi
-echo "base ISO OK: $actual_iso"
 
-# 2. Third-party RPMs embedded in the local ISO repository. These are only the
-# desktop packages; their Fedora dependencies come from the normal Everything
-# network repositories during installation.
+# 2. Third-party RPMs embedded in the local ISO repository / update assets.
+# KWE System Loadout is built from this repo and replaces upstream LGL
+# System Loadout.
+if [ "$(id -u)" -eq 0 ] && [ -f "$ROOT/packages/fedora-kwe-remix-release/RPM-GPG-KEY-theblackdon-kwee" ]; then
+    rpm --import "$ROOT/packages/fedora-kwe-remix-release/RPM-GPG-KEY-theblackdon-kwee" || true
+fi
+if ! dnf repolist --enabled 2>/dev/null | grep -q "theblackdon/kwee"; then
+    dnf -y copr enable theblackdon/kwee
+fi
 tmp_rpms=$(mktemp -d "$CACHE/copr-rpms.tmp.XXXXXX")
 trap 'rm -rf "$tmp_rpms"' EXIT
-dnf download --arch=x86_64 --destdir "$tmp_rpms" \
-    kineticwe kineticwe-greeter kineticwe-noctalia xdg-desktop-portal-kwe lgl-system-loadout
+dnf -y download --arch=x86_64 --destdir "$tmp_rpms" \
+    kineticwe kineticwe-greeter kineticwe-noctalia xdg-desktop-portal-kwe
 rm -f "$CACHE"/copr-rpms/*.rpm
 mv "$tmp_rpms"/*.rpm "$CACHE/copr-rpms/"
 rmdir "$tmp_rpms"

@@ -47,6 +47,7 @@ copy_kernel() {
     cp "$ROOT/src/remixctl/remixctl" \
        "$pkg/ensure-ogc-default" \
        "$pkg/fedora-kwe-remix-kernel-default.service" \
+       "$ROOT/packaging/remix-update.pub" \
        "$TOP/SOURCES/"
     cp "$pkg/fedora-kwe-remix-kernel.spec" "$TOP/SPECS/"
 }

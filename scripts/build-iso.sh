@@ -33,12 +33,11 @@ fi
 rm -rf "$REPO_DIR"
 mkdir -p "$REPO_DIR" "$ROOT/build/iso" "$OUT_DIR"
 
-# The local repository contains the six remix packages (including KWE Welcome),
-# the four kernel-ogc packages (meta, core, modules, optional devel), and the
-# COPR desktop packages (KineticWE x4 plus LGL System Loadout, which is embedded
-# for reference but no longer preinstalled). Fedora dependencies, including the
-# stock Fedora kernel, are resolved from the normal Everything/updates network
-# repositories by Anaconda.
+# The local repository contains the five remix glue packages, KWE Welcome,
+# KWE System Loadout (installable on demand), the four kernel-ogc packages
+# (meta, core, modules, optional devel), and the four KineticWE COPR packages.
+# Fedora dependencies, including the stock Fedora kernel, are resolved from
+# the normal Everything/updates network repositories by Anaconda.
 cp "$ROOT"/build/rpmbuild/RPMS/noarch/*.rpm "$REPO_DIR"/
 cp "$ROOT"/build/rpmbuild/RPMS/x86_64/kernel-ogc-*.rpm "$REPO_DIR"/
 cp "$ROOT"/build/rpmbuild/RPMS/x86_64/weecrag-kwe-welcome-[0-9]*.rpm "$REPO_DIR"/

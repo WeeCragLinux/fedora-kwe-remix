@@ -10,24 +10,39 @@ Flatpak updates. Stock Fedora kernel packages are not locked.
   remixctl lock          apply versionlock entries for installed remix packages
   remixctl status        show kernel, package families, and locked remix packages
   remixctl kernel status alias for status
-  remixctl kernel update placeholder until the public remix repository exists
+  remixctl kernel update explains that kernel-ogc updates come from remixctl update
   remixctl version       show the helper version
 """
 
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
 import tempfile
 import tomllib
+import urllib.error
+import urllib.request
+from datetime import datetime, timezone
 from pathlib import Path
 
-VERSION = "45-4"
+VERSION = "45-5"
 VERSIONLOCK_PATH = Path("/etc/dnf/versionlock.toml")
+UPDATE_SOURCE_URL = (
+    "https://github.com/WeeCragLinux/fedora-kwe-remix/"
+    "releases/latest/download/remix-update.json"
+)
+UPDATE_PUBLIC_KEY_PATH = Path("/usr/share/fedora-kwe-remix/remix-update.pub")
+UPDATE_STATE_PATH = Path("/var/lib/fedora-kwe-remix/applied-update.json")
+MAX_MANIFEST_BYTES = 256 * 1024
+MAX_SIGNATURE_BYTES = 64 * 1024
+MAX_ASSET_BYTES = 1024 * 1024 * 1024
+UPDATE_TIMEOUT_SECONDS = 1800
 
 STOCK_KERNEL_PACKAGES = {
     "kernel",
@@ -51,6 +66,10 @@ class RemixError(RuntimeError):
     """A user-facing remixctl error."""
 
 
+class RemixUpdateNotFound(RemixError):
+    """No published remix update manifest exists yet."""
+
+
 def info(message: str) -> None:
     print(f"remixctl: {message}", flush=True)
 
@@ -69,11 +88,16 @@ def run(
     *,
     capture: bool = False,
     check: bool = True,
+    timeout: float | None = None,
 ) -> subprocess.CompletedProcess[str]:
     try:
-        proc = subprocess.run(command, text=True, capture_output=capture)
+        proc = subprocess.run(
+            command, text=True, capture_output=capture, timeout=timeout
+        )
     except FileNotFoundError as exc:
         raise RemixError(f"required command not found: {command[0]}") from exc
+    except subprocess.TimeoutExpired as exc:
+        raise RemixError(f"command timed out: {' '.join(command)}") from exc
     if check and proc.returncode != 0:
         detail = ""
         if capture:
@@ -253,6 +277,366 @@ def command_lock(_args: argparse.Namespace) -> int:
     return 0
 
 
+def _sha256_file(path: Path) -> str:
+    digest = hashlib.sha256()
+    with path.open("rb") as stream:
+        for chunk in iter(lambda: stream.read(1024 * 1024), b""):
+            digest.update(chunk)
+    return digest.hexdigest()
+
+
+def _fetch_bytes(
+    url: str, max_bytes: int, timeout: int = 60, missing_ok: bool = False
+) -> bytes | None:
+    request = urllib.request.Request(
+        url, headers={"User-Agent": "remixctl/" + VERSION}
+    )
+    try:
+        with urllib.request.urlopen(request, timeout=timeout) as response:
+            data = response.read(max_bytes + 1)
+    except urllib.error.HTTPError as exc:
+        if missing_ok and exc.code == 404:
+            exc.close()
+            return None
+        raise RemixError(f"could not fetch {url}: {exc}") from exc
+    except (urllib.error.URLError, OSError) as exc:
+        raise RemixError(f"could not fetch {url}: {exc}") from exc
+    if len(data) > max_bytes:
+        raise RemixError(f"response too large from {url}")
+    return data
+
+
+def _download_file(url: str, destination: Path, max_bytes: int) -> None:
+    request = urllib.request.Request(
+        url, headers={"User-Agent": "remixctl/" + VERSION}
+    )
+    total = 0
+    try:
+        with urllib.request.urlopen(request, timeout=120) as response:
+            with destination.open("wb") as stream:
+                while True:
+                    chunk = response.read(1024 * 1024)
+                    if not chunk:
+                        break
+                    total += len(chunk)
+                    if total > max_bytes:
+                        raise RemixError(f"asset too large: {url}")
+                    stream.write(chunk)
+                stream.flush()
+                os.fsync(stream.fileno())
+    except (urllib.error.URLError, OSError) as exc:
+        raise RemixError(f"could not download {url}: {exc}") from exc
+    os.chmod(destination, 0o600)
+
+
+def _safe_asset_name(value: object) -> str:
+    if not isinstance(value, str) or not re.fullmatch(
+        r"[A-Za-z0-9._+~-]+\.rpm", value
+    ):
+        raise RemixError("invalid package filename in update manifest")
+    return value
+
+
+def _safe_evr(value: object) -> str:
+    if not isinstance(value, str) or not re.fullmatch(
+        r"[A-Za-z0-9._+~:^-]+", value
+    ):
+        raise RemixError("invalid package EVR in update manifest")
+    return value
+
+
+def validate_manifest(data: object, expected_fedora: str = "45") -> dict:
+    if not isinstance(data, dict):
+        raise RemixError("update manifest is not a JSON object")
+    if data.get("schema") != 1:
+        raise RemixError("unsupported update manifest schema")
+    sequence = data.get("sequence")
+    if isinstance(sequence, bool) or not isinstance(sequence, int) or sequence <= 0:
+        raise RemixError("invalid update sequence")
+    if str(data.get("fedora")) != expected_fedora:
+        raise RemixError("update manifest targets a different Fedora release")
+    release_tag = data.get("release_tag")
+    if not isinstance(release_tag, str) or not re.fullmatch(
+        r"[A-Za-z0-9._+-]+", release_tag
+    ):
+        raise RemixError("missing or invalid release tag in manifest")
+    packages = data.get("packages")
+    if not isinstance(packages, list) or not packages or len(packages) > 100:
+        raise RemixError("update manifest has no valid package list")
+    names: set[str] = set()
+    filenames: set[str] = set()
+    for entry in packages:
+        if not isinstance(entry, dict):
+            raise RemixError("invalid package entry in manifest")
+        name = entry.get("name")
+        if not isinstance(name, str) or not is_remix_managed(name):
+            raise RemixError(f"package is not remix-managed: {name}")
+        evr = _safe_evr(entry.get("evr"))
+        filename = _safe_asset_name(entry.get("filename"))
+        sha = entry.get("sha256")
+        if not isinstance(sha, str) or not re.fullmatch(r"[0-9a-f]{64}", sha):
+            raise RemixError(f"invalid SHA-256 for {name}")
+        size = entry.get("size")
+        if isinstance(size, bool) or not isinstance(size, int) or size <= 0 or size > MAX_ASSET_BYTES:
+            raise RemixError(f"invalid size for {name}")
+        arch = entry.get("arch")
+        if arch not in ("x86_64", "noarch", "aarch64"):
+            raise RemixError(f"invalid architecture for {name}")
+        if "requires_reboot" in entry and not isinstance(
+            entry.get("requires_reboot"), bool
+        ):
+            raise RemixError(f"invalid reboot flag for {name}")
+        if name in names or filename in filenames:
+            raise RemixError("duplicate package in manifest")
+        names.add(name)
+        filenames.add(filename)
+        entry["evr"] = evr
+        entry["filename"] = filename
+    return data
+
+
+def verify_minisign(manifest: Path, signature: Path, public_key: Path) -> None:
+    minisign = shutil.which("minisign") or "/usr/bin/minisign"
+    if not Path(minisign).is_file():
+        raise RemixError("minisign is not installed; cannot verify remix update")
+    if not public_key.is_file():
+        raise RemixError(f"remix update public key is missing: {public_key}")
+    proc = run(
+        [
+            minisign, "-V", "-q",
+            "-p", str(public_key),
+            "-m", str(manifest),
+            "-x", str(signature),
+        ],
+        capture=True,
+        check=False,
+    )
+    if proc.returncode != 0:
+        raise RemixError("remix update manifest signature verification failed")
+
+
+def fetch_update_manifest(
+    manifest_url: str = UPDATE_SOURCE_URL,
+    public_key_path: Path = UPDATE_PUBLIC_KEY_PATH,
+) -> dict:
+    manifest_bytes = _fetch_bytes(
+        manifest_url, MAX_MANIFEST_BYTES, missing_ok=True
+    )
+    if manifest_bytes is None:
+        raise RemixUpdateNotFound(
+            "no published remix update manifest was found"
+        )
+    signature_bytes = _fetch_bytes(manifest_url + ".minisig", MAX_SIGNATURE_BYTES)
+    if signature_bytes is None:
+        raise RemixError("remix update signature is missing")
+    with tempfile.TemporaryDirectory(prefix="remix-verify-") as temp_dir:
+        base = Path(temp_dir)
+        manifest_file = base / "remix-update.json"
+        signature_file = base / "remix-update.json.minisig"
+        manifest_file.write_bytes(manifest_bytes)
+        signature_file.write_bytes(signature_bytes)
+        verify_minisign(manifest_file, signature_file, public_key_path)
+    try:
+        data = json.loads(manifest_bytes.decode("utf-8"))
+    except (UnicodeDecodeError, json.JSONDecodeError) as exc:
+        raise RemixError(f"invalid update manifest JSON: {exc}") from exc
+    manifest = validate_manifest(data)
+    manifest["_manifest_url"] = manifest_url
+    return manifest
+
+
+def load_applied_state(path: Path = UPDATE_STATE_PATH) -> dict:
+    if not path.exists():
+        return {"sequence": 0}
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError) as exc:
+        raise RemixError(f"cannot read applied update state {path}: {exc}") from exc
+    sequence = data.get("sequence", 0) if isinstance(data, dict) else None
+    if (
+        not isinstance(data, dict)
+        or isinstance(sequence, bool)
+        or not isinstance(sequence, int)
+        or sequence < 0
+    ):
+        raise RemixError(f"invalid applied update state in {path}")
+    return data
+
+
+def write_applied_state(manifest: dict, path: Path = UPDATE_STATE_PATH) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    payload = {
+        "sequence": manifest["sequence"],
+        "release_tag": manifest.get("release_tag", ""),
+        "applied_at": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+        "packages": [
+            {"name": p["name"], "evr": p["evr"], "filename": p["filename"]}
+            for p in manifest["packages"]
+        ],
+    }
+    fd, temp_name = tempfile.mkstemp(prefix=".applied-update.", dir=str(path.parent))
+    temp_path = Path(temp_name)
+    try:
+        with os.fdopen(fd, "w", encoding="utf-8") as stream:
+            json.dump(payload, stream, indent=2, sort_keys=True)
+            stream.write("\n")
+            stream.flush()
+            os.fsync(stream.fileno())
+        os.chmod(temp_path, 0o644)
+        os.replace(temp_path, path)
+    finally:
+        temp_path.unlink(missing_ok=True)
+
+
+def compare_evr(left: str, right: str) -> int:
+    _safe_evr(left)
+    _safe_evr(right)
+    proc = run(
+        ["rpm", "--eval",
+         f'%{{lua:print(rpm.vercmp("{left}", "{right}"))}}'],
+        capture=True,
+    )
+    try:
+        return int((proc.stdout or "0").strip())
+    except ValueError as exc:
+        raise RemixError("could not compare RPM versions") from exc
+
+
+def installed_evr(name: str) -> str | None:
+    """Return the newest installed EVR for a package.
+
+    Install-only packages such as kernel-ogc* can have several versions
+    installed at once, so rpm -q may return multiple EVRs.
+    """
+    proc = run(
+        ["rpm", "-q", "--qf", "%{EVR}\n", name], capture=True, check=False
+    )
+    if proc.returncode != 0:
+        return None
+    versions = [line.strip() for line in (proc.stdout or "").splitlines() if line.strip()]
+    if not versions:
+        return None
+    newest = versions[0]
+    for version in versions[1:]:
+        if compare_evr(version, newest) > 0:
+            newest = version
+    return newest
+
+
+def _restore_previous_versionlock(previous: str | None) -> None:
+    if previous is None:
+        try:
+            VERSIONLOCK_PATH.unlink()
+        except FileNotFoundError:
+            pass
+        return
+    _write_versionlock(previous)
+
+
+def _rpm_identity(path: Path) -> tuple[str, str, str]:
+    proc = run(
+        ["rpm", "-qp", "--qf", "%{NAME}\t%{EVR}\t%{ARCH}", str(path)],
+        capture=True,
+    )
+    parts = (proc.stdout or "").strip().split("\t")
+    if len(parts) != 3:
+        raise RemixError(f"could not read RPM metadata from {path.name}")
+    return parts[0], parts[1], parts[2]
+
+
+def perform_remix_update(
+    *,
+    manifest_url: str = UPDATE_SOURCE_URL,
+    public_key_path: Path = UPDATE_PUBLIC_KEY_PATH,
+    state_path: Path = UPDATE_STATE_PATH,
+) -> bool:
+    if not public_key_path.is_file():
+        info(f"Remix update public key is missing at {public_key_path}; skipping remix updates")
+        return False
+    try:
+        manifest = fetch_update_manifest(manifest_url, public_key_path)
+    except RemixUpdateNotFound:
+        info("No published remix update is available yet")
+        return False
+    sequence = int(manifest["sequence"])
+    previous_state = load_applied_state(state_path)
+    if sequence <= int(previous_state.get("sequence", 0)):
+        info(f"Remix update source is up to date (sequence {previous_state.get('sequence', 0)})")
+        return False
+    info(f"Found remix update sequence {sequence} ({manifest.get('release_tag', '')})")
+    selected: list[dict] = []
+    for entry in manifest["packages"]:
+        current = installed_evr(entry["name"])
+        if current is None:
+            info(f"Skipping {entry['name']}: not installed")
+            continue
+        if compare_evr(entry["evr"], current) <= 0:
+            info(f"Already current: {entry['name']}-{current}")
+            continue
+        selected.append(entry)
+    if not selected:
+        write_applied_state(manifest, state_path)
+        info("All installed remix packages are already at the published versions")
+        return False
+
+    base_url = manifest.get("_manifest_url", manifest_url).rsplit("/", 1)[0]
+    temp_dir = Path(tempfile.mkdtemp(prefix="remix-update-", dir="/var/tmp"))
+    os.chmod(temp_dir, 0o700)
+    previous_lock: str | None = None
+    try:
+        rpm_paths: list[Path] = []
+        for entry in selected:
+            url = base_url + "/" + entry["filename"]
+            destination = temp_dir / entry["filename"]
+            info(f"Downloading {entry['filename']}...")
+            _download_file(url, destination, MAX_ASSET_BYTES)
+            if destination.stat().st_size != entry["size"]:
+                raise RemixError(f"size mismatch for {entry['filename']}")
+            if _sha256_file(destination) != entry["sha256"]:
+                raise RemixError(f"SHA-256 mismatch for {entry['filename']}")
+            name, evr, arch = _rpm_identity(destination)
+            if name != entry["name"] or evr != entry["evr"] or arch != entry["arch"]:
+                raise RemixError(f"RPM metadata mismatch for {entry['filename']}")
+            rpm_paths.append(destination)
+
+        if VERSIONLOCK_PATH.exists():
+            previous_lock = VERSIONLOCK_PATH.read_text(encoding="utf-8")
+        preserved = [
+            package for package in _load_versionlock_packages()
+            if not is_remix_managed(str(package.get("name", "")))
+        ]
+        _write_versionlock(_render_versionlock(preserved))
+        try:
+            info("Installing published remix packages...")
+            run(
+                ["dnf", "install", "-y", *[str(path) for path in rpm_paths]],
+                timeout=UPDATE_TIMEOUT_SECONDS,
+            )
+        except Exception:
+            _restore_previous_versionlock(previous_lock)
+            raise
+        try:
+            apply_versionlocks()
+        except Exception as exc:
+            warn(f"installed packages but could not reapply version locks: {exc}")
+            raise
+        write_applied_state(manifest, state_path)
+        info(f"Applied remix update sequence {sequence}:")
+        for entry in selected:
+            info(f"  {entry['name']}-{entry['evr']}")
+        if any(
+            entry.get("requires_reboot")
+            or entry["name"].startswith("kernel-ogc")
+            or entry["name"] in KINETICWE_PACKAGES
+            or entry["name"] == "fedora-kwe-remix-kernel"
+            for entry in selected
+        ):
+            info("Reboot recommended because kernel or system packages changed.")
+        return True
+    finally:
+        shutil.rmtree(temp_dir, ignore_errors=True)
+
+
 def command_update(_args: argparse.Namespace) -> int:
     require_root()
 
@@ -274,17 +658,15 @@ def command_update(_args: argparse.Namespace) -> int:
     else:
         info("Flatpak is not installed; skipping Flatpak updates")
 
-    # Remix update phase. The signed GitHub/GitHub Releases manifest source is
-    # intentionally not configured in this test build; fail closed by leaving
-    # the locked remix packages at their installed versions.
-    info(
-        "No remix update source is configured in this build; "
-        "version-locked remix packages were not changed"
-    )
+    # Signed remix update phase.
+    updated = perform_remix_update()
     info("Locked remix packages:")
     print_locked_packages(managed_installed_packages())
+    if updated:
+        info("Remix update applied. Reboot if kernel or system packages changed.")
+    else:
+        info("No remix package changes applied.")
     info("Update run complete. Reboot if DNF installed a new stock kernel.")
-    info("kernel-ogc and other remix packages are version-locked until a remix update is published.")
     return 0
 
 
@@ -333,7 +715,24 @@ def command_status() -> int:
 
     print("Version-locked remix packages:")
     print_locked_packages(managed_installed_packages())
-    print("Remix update source: not configured in this build")
+    print(f"Remix update source: {UPDATE_SOURCE_URL}")
+    print(
+        "Remix update public key: "
+        + ("installed" if UPDATE_PUBLIC_KEY_PATH.is_file() else "missing")
+        + f" ({UPDATE_PUBLIC_KEY_PATH})"
+    )
+    try:
+        state = load_applied_state(UPDATE_STATE_PATH)
+        print(
+            f"Applied remix update: sequence {state.get('sequence', 0)}"
+            + (
+                f" ({state.get('release_tag', '')})"
+                if state.get("release_tag")
+                else ""
+            )
+        )
+    except RemixError as exc:
+        print(f"Applied remix update: unreadable ({exc})")
     return 0
 
 
@@ -342,10 +741,8 @@ def command_kernel_status() -> int:
 
 
 def command_kernel_update() -> int:
-    info("No kernel-ogc update source is configured in this test build.")
-    info("kernel-ogc is installed from the ISO and is independent of Fedora's stock kernel.")
-    info("Remix package updates will be delivered through 'sudo remixctl update' when the remix update source is published.")
-    info("Use 'sudo dnf upgrade --refresh' for Fedora and app updates in the meantime.")
+    info("kernel-ogc updates are delivered through signed remix updates.")
+    info("Run 'sudo remixctl update' to apply the latest published remix update.")
     return 0
 
 
@@ -386,7 +783,7 @@ def build_parser() -> argparse.ArgumentParser:
 
     kupdate = kernel_sub.add_parser(
         "update",
-        help="placeholder until the remix update source is published",
+        help="show how kernel-ogc updates are delivered",
     )
     kupdate.set_defaults(func=lambda _args: command_kernel_update())
 

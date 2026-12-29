@@ -18,7 +18,7 @@ dnf -y install \
     lorax xorriso isomd5sum createrepo_c rpm-build rpmdevtools \
     dnf-plugins-core dnf5-plugins pykickstart skopeo jq wget tar gzip \
     bzip2 xz rsync genisoimage squashfs-tools gawk grub2-tools-extra \
-    mtools dosfstools
+    mtools dosfstools minisign
 
 for project in theblackdon/kwee linuxgamerlife/lgl-toolkit imput/helium; do
     if ! dnf repolist --enabled 2>/dev/null | grep -q "${project##*/}"; then

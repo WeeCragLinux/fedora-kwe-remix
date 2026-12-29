@@ -1,18 +1,20 @@
 Name:           fedora-kwe-remix-kernel
 Version:        45
-Release:        4%{?dist}
+Release:        5%{?dist}
 Summary:        Boot defaults, version locks, and maintenance helper for Fedora KWE Remix
 License:        MIT
 URL:            https://github.com/fedora-kwe-remix/fedora-kwe-remix
 Source0:        remixctl
 Source1:        ensure-ogc-default
 Source2:        fedora-kwe-remix-kernel-default.service
+Source3:        remix-update.pub
 BuildArch:      noarch
 
 Requires:       dnf5
 Requires:       dnf5-plugins
 Requires:       grubby
 Requires:       kernel-ogc
+Requires:       minisign
 Requires:       python3
 
 %description
@@ -39,6 +41,7 @@ the newest installed OGC kernel as the default GRUB entry.
 install -Dpm0755 %{SOURCE0} %{buildroot}%{_bindir}/remixctl
 install -Dpm0755 %{SOURCE1} %{buildroot}%{_libexecdir}/fedora-kwe-remix/ensure-ogc-default
 install -Dpm0644 %{SOURCE2} %{buildroot}%{_unitdir}/fedora-kwe-remix-kernel-default.service
+install -Dpm0644 %{SOURCE3} %{buildroot}%{_datadir}/fedora-kwe-remix/remix-update.pub
 
 # Vendor-enabled unit (no systemctl call needed inside the installer chroot).
 install -d %{buildroot}%{_unitdir}/multi-user.target.wants
@@ -50,8 +53,13 @@ ln -s ../fedora-kwe-remix-kernel-default.service \
 %{_libexecdir}/fedora-kwe-remix/ensure-ogc-default
 %{_unitdir}/fedora-kwe-remix-kernel-default.service
 %{_unitdir}/multi-user.target.wants/fedora-kwe-remix-kernel-default.service
+%{_datadir}/fedora-kwe-remix/remix-update.pub
 
 %changelog
+* Tue Dec 29 2026 Fedora KWE Remix <noreply@example.invalid> - 45-5
+- Ship remix update public key and minisign verification dependency
+- remixctl update verifies and applies signed remix update manifests
+
 * Tue Dec 29 2026 Fedora KWE Remix <noreply@example.invalid> - 45-4
 - Version-lock weecrag-system-loadout alongside KWE Welcome and remix packages
 
