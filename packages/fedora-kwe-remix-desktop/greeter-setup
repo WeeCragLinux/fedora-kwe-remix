@@ -1,0 +1,125 @@
+#!/bin/bash
+# One-time, non-interactive KineticWE greeter setup for Fedora KWE Remix.
+# Runs from the fedora-kwe-remix-desktop RPM %post on first installation.
+# The upstream kineticwe-greeter package ships kineticwe-setup-greeter as an
+# interactive script; this performs the equivalent system setup without prompts.
+
+set -u
+
+PATH=/usr/sbin:/usr/bin:/sbin:/bin
+export PATH
+
+LOG_DIR=/var/log/fedora-kwe-remix
+mkdir -p "$LOG_DIR"
+LOG="$LOG_DIR/greeter-setup.log"
+: > "$LOG"
+exec >>"$LOG" 2>&1
+
+log() { echo "[fedora-kwe-remix] $*"; }
+
+GREETER_USER=greeter
+GREETER_GROUP=greeter
+STATE_DIR=/var/lib/noctalia-greeter
+GREETD_CFG=/etc/greetd/config.toml
+WALLPAPER=/usr/share/wallpapers/fedora-kwe-remix/default.png
+SESSION_BIN=/usr/bin/noctalia-greeter-session
+
+log "starting greeter setup $(date -Iseconds)"
+
+# 1. Unprivileged greeter account.
+if ! getent group "$GREETER_GROUP" >/dev/null 2>&1; then
+    groupadd --system "$GREETER_GROUP" || log "groupadd failed"
+fi
+if ! id "$GREETER_USER" >/dev/null 2>&1; then
+    useradd --system --gid "$GREETER_GROUP" --home-dir "$STATE_DIR" \
+        --shell /usr/sbin/nologin --comment "Noctalia Greeter" \
+        "$GREETER_USER" || log "useradd failed"
+fi
+for grp in video input; do
+    if getent group "$grp" >/dev/null 2>&1; then
+        usermod -aG "$grp" "$GREETER_USER" || log "could not add $GREETER_USER to $grp"
+    fi
+done
+
+install -d -m 0755 /etc/greetd
+install -d -m 0750 -o "$GREETER_USER" -g "$GREETER_GROUP" "$STATE_DIR"
+
+# 2. KineticWE's noctalia-greeter RPM ships a tmpfiles rule that hardcodes
+#    greetd:greetd. This remix runs the greeter as "greeter", so override it:
+#    otherwise systemd-tmpfiles resets the state directory owner at boot and
+#    the greeter can no longer read greeter.toml/sync.toml.
+install -d -m 0755 /etc/tmpfiles.d
+cat > /etc/tmpfiles.d/noctalia-greeter.conf <<EOF
+d $STATE_DIR 0750 $GREETER_USER $GREETER_GROUP -
+EOF
+if command -v systemd-tmpfiles >/dev/null 2>&1; then
+    systemd-tmpfiles --create /etc/tmpfiles.d/noctalia-greeter.conf || true
+fi
+
+# 3. Point greetd at Noctalia's session wrapper.
+#    This mirrors the configuration written by kineticwe-setup-greeter.
+cat > "$GREETD_CFG" <<'EOF'
+[terminal]
+vt = 1
+
+[default_session]
+command = "/usr/bin/noctalia-greeter-session"
+user = "greeter"
+EOF
+chmod 0644 "$GREETD_CFG"
+
+# 4. Make the vendor PAM file editable and add pam_systemd.
+#    Upstream setup_greeter_system.sh only patches /etc/pam.d/greetd.
+if [ ! -f /etc/pam.d/greetd ] && [ -f /usr/lib/pam.d/greetd ]; then
+    install -Dm0644 /usr/lib/pam.d/greetd /etc/pam.d/greetd
+fi
+
+# 5. Seed the state directory, appearance, PAM and runtime paths using the
+#    helpers shipped by kineticwe-greeter. Pass GREETER_USER explicitly because
+#    the state dir may already exist with a different owner during upgrades.
+if [ -x /usr/share/noctalia-greeter/setup_greeter_system.sh ]; then
+    GREETER_USER="$GREETER_USER" /usr/share/noctalia-greeter/setup_greeter_system.sh || log "setup_greeter_system.sh returned non-zero"
+else
+    log "missing /usr/share/noctalia-greeter/setup_greeter_system.sh"
+fi
+
+# 6. Declarative greeter defaults. These win over Sync/UI state and give the
+#    login screen the KineticWE session and the remix wallpaper by default.
+mkdir -p "$STATE_DIR"
+cat > "$STATE_DIR/greeter.toml" <<EOF
+# Managed by Fedora KWE Remix.
+[session]
+default = "KineticWE"
+
+[appearance.wallpaper]
+path = "$WALLPAPER"
+fill_mode = "crop"
+EOF
+chown -R "$GREETER_USER:$GREETER_GROUP" "$STATE_DIR"
+chmod 0750 "$STATE_DIR"
+chmod 0644 "$STATE_DIR/greeter.toml"
+
+# 7. Enable greetd and select graphical.target without requiring a running
+#    systemd during the installer transaction.
+ln -sfn /usr/lib/systemd/system/greetd.service /etc/systemd/system/display-manager.service
+install -d -m 0755 /etc/systemd/system/graphical.target.wants
+ln -sfn /usr/lib/systemd/system/greetd.service \
+    /etc/systemd/system/graphical.target.wants/greetd.service
+ln -sfn /usr/lib/systemd/system/graphical.target /etc/systemd/system/default.target
+
+# 8. Keep SELinux labels correct if the policy tools are available.
+if command -v restorecon >/dev/null 2>&1; then
+    restorecon -RF "$STATE_DIR" /etc/greetd /etc/pam.d/greetd 2>/dev/null || true
+fi
+
+# 9. Fail loudly in the log if the pieces needed for graphical login are absent.
+rc=0
+for path in "$SESSION_BIN" "$GREETD_CFG" "$STATE_DIR/greeter.toml" "$WALLPAPER"; do
+    if [ ! -e "$path" ]; then
+        log "MISSING: $path"
+        rc=1
+    fi
+done
+
+log "greeter setup finished rc=$rc $(date -Iseconds)"
+exit "$rc"

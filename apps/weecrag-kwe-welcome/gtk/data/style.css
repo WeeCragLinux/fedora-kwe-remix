@@ -1,0 +1,460 @@
+/* KWE Welcome - Noctalia/Kinetic Settings theme.
+ * Base palette colours (@wc_window_bg, @wc_accent_bg, ...) are generated at
+ * runtime from the active Noctalia colour scheme and prepended to this sheet. */
+
+@define-color wc_surface @wc_card_bg;
+@define-color wc_sunken color-mix(in srgb, @wc_window_fg 3%, @wc_window_bg);
+@define-color wc_border color-mix(in srgb, @wc_window_fg 16%, @wc_card_bg);
+@define-color wc_hover color-mix(in srgb, @wc_window_fg 8%, @wc_card_bg);
+@define-color wc_muted color-mix(in srgb, @wc_window_fg 64%, @wc_window_bg);
+@define-color wc_subtle color-mix(in srgb, @wc_window_fg 42%, @wc_window_bg);
+@define-color wc_accent_soft color-mix(in srgb, @wc_accent_bg 20%, @wc_card_bg);
+
+:root {
+  --window-radius: 0px;
+}
+
+window,
+.wc-root,
+.wc-workspace,
+.wc-content-pane {
+  background: @wc_window_bg;
+  color: @wc_window_fg;
+}
+
+.wc-content-scroller,
+.wc-content-scroller > viewport,
+.wc-content-scroller stack,
+.body {
+  background: transparent;
+}
+
+.wc-topbar {
+  padding: 10px 20px 0 20px;
+  background: transparent;
+}
+
+headerbar {
+  background: @wc_window_bg;
+  color: @wc_window_fg;
+  border-bottom: 1px solid @wc_border;
+  box-shadow: none;
+  min-height: 44px;
+}
+
+.body {
+  padding: 16px 20px 20px 20px;
+}
+
+.wordmark {
+  font-family: "Adwaita Mono", "JetBrains Mono", monospace;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+}
+
+.brand-icon {
+  -gtk-icon-size: 28px;
+}
+
+.mono {
+  font-family: "Adwaita Mono", "JetBrains Mono", monospace;
+  font-feature-settings: "tnum";
+}
+
+.muted { color: @wc_muted; }
+.subtle { color: @wc_subtle; }
+.small { font-size: 0.85em; }
+
+.wc-card {
+  background: @wc_card_bg;
+  border: 1px solid @wc_border;
+  border-radius: 12px;
+  padding: 16px;
+}
+
+.wc-card.flush {
+  padding: 0;
+}
+
+.wc-card-header {
+  padding: 14px 14px 8px 14px;
+}
+
+.wc-card-title {
+  font-size: 1em;
+  font-weight: 700;
+  color: @wc_accent_bg;
+}
+
+.wc-overline {
+  font-size: 0.74em;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: @wc_subtle;
+}
+
+.row-title {
+  font-weight: 600;
+}
+
+.wc-value {
+  font-weight: 600;
+  font-size: 0.95em;
+}
+
+/* Generic buttons and entries: Kinetic Settings style */
+
+button {
+  background-image: none;
+  background-color: color-mix(in srgb, @wc_window_fg 8%, @wc_card_bg);
+  border: 1px solid @wc_border;
+  border-radius: 8px;
+  box-shadow: none;
+  color: @wc_window_fg;
+  min-height: 0;
+  padding: 5px 12px;
+  text-shadow: none;
+  -gtk-icon-shadow: none;
+}
+
+button:hover {
+  background-color: color-mix(in srgb, @wc_window_fg 14%, @wc_card_bg);
+  border-color: color-mix(in srgb, @wc_window_fg 24%, @wc_card_bg);
+}
+
+button:active {
+  background-color: color-mix(in srgb, @wc_window_fg 16%, @wc_card_bg);
+}
+
+button:disabled {
+  opacity: 0.42;
+}
+
+button.wc-primary {
+  background-image: none;
+  background-color: @wc_accent_bg;
+  border: 1px solid @wc_accent_bg;
+  border-radius: 8px;
+  color: @wc_accent_fg;
+  font-weight: 600;
+  padding: 5px 14px;
+}
+
+button.wc-primary:hover {
+  background-color: color-mix(in srgb, @wc_accent_fg 12%, @wc_accent_bg);
+  border-color: color-mix(in srgb, @wc_accent_fg 12%, @wc_accent_bg);
+}
+
+button.wc-primary:disabled {
+  opacity: 0.40;
+}
+
+button.wc-small {
+  min-height: 0;
+  padding: 4px 10px;
+  font-size: 0.88em;
+}
+
+.wc-back {
+  min-height: 36px;
+  min-width: 36px;
+  padding: 4px;
+}
+
+.wc-chip {
+  font-size: 0.76em;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  padding: 2px 8px;
+  border-radius: 6px;
+  border: 1px solid @wc_border;
+  background: color-mix(in srgb, @wc_window_fg 4%, @wc_card_bg);
+  color: @wc_muted;
+}
+
+.wc-chip.positive {
+  color: #067647;
+  border-color: color-mix(in srgb, #067647 40%, @wc_border);
+  background: color-mix(in srgb, #067647 8%, @wc_card_bg);
+}
+
+.dark .wc-chip.positive {
+  color: #47cd89;
+  border-color: color-mix(in srgb, #47cd89 40%, @wc_border);
+  background: color-mix(in srgb, #47cd89 8%, @wc_card_bg);
+}
+
+.wc-chip.neutral {
+  color: @wc_accent_bg;
+  border-color: color-mix(in srgb, @wc_accent_bg 45%, @wc_border);
+  background: color-mix(in srgb, @wc_accent_bg 10%, @wc_card_bg);
+}
+
+.wc-chip.negative {
+  color: #b42318;
+  border-color: color-mix(in srgb, #b42318 40%, @wc_border);
+  background: color-mix(in srgb, #b42318 8%, @wc_card_bg);
+}
+
+.dark .wc-chip.negative {
+  color: #f97066;
+  border-color: color-mix(in srgb, #f97066 40%, @wc_border);
+  background: color-mix(in srgb, #f97066 8%, @wc_card_bg);
+}
+
+.wc-notice {
+  margin: 0 0 16px 0;
+  padding: 10px 16px;
+  border-radius: 10px;
+  border: 1px solid @wc_border;
+  background: @wc_popover_bg;
+  color: @wc_window_fg;
+  box-shadow: 0 3px 16px alpha(black, 0.26);
+}
+
+.wc-notice.positive {
+  color: #067647;
+  border-color: color-mix(in srgb, currentColor 45%, @wc_border);
+  background: color-mix(in srgb, currentColor 8%, @wc_popover_bg);
+}
+
+.dark .wc-notice.positive {
+  color: #47cd89;
+}
+
+.wc-notice.neutral {
+  color: @wc_accent_bg;
+  border-color: color-mix(in srgb, currentColor 45%, @wc_border);
+  background: color-mix(in srgb, currentColor 8%, @wc_popover_bg);
+}
+
+.wc-notice.negative {
+  color: #b42318;
+  border-color: color-mix(in srgb, currentColor 45%, @wc_border);
+  background: color-mix(in srgb, currentColor 8%, @wc_popover_bg);
+}
+
+.dark .wc-notice.negative {
+  color: #f97066;
+}
+
+.wc-progress-log,
+.wc-progress-log > text {
+  font-family: "Adwaita Mono", "JetBrains Mono", monospace;
+  font-feature-settings: "tnum";
+  background: @wc_sunken;
+  color: @wc_window_fg;
+}
+
+.wc-progress-log {
+  border: 1px solid @wc_border;
+  border-radius: 8px;
+  padding: 10px;
+}
+
+.dialog-body {
+  padding: 18px;
+}
+
+.wc-page-head {
+  margin-bottom: 2px;
+}
+
+.wc-page-title {
+  font-size: 1.45em;
+  font-weight: 700;
+}
+
+.wc-back {
+  min-height: 36px;
+  min-width: 36px;
+  padding: 4px;
+}
+
+.wc-page-icon {
+  padding: 9px;
+  border-radius: 10px;
+  border: 1px solid color-mix(in srgb, @wc_accent_bg 28%, @wc_border);
+  background: @wc_accent_soft;
+  color: @wc_accent_bg;
+}
+
+/* Sidebar: Noctalia/Kinetic Settings */
+
+.wc-sidebar {
+  background: @wc_window_bg;
+  border-right: 1px solid color-mix(in srgb, @wc_window_fg 9%, @wc_window_bg);
+  padding: 10px 8px;
+}
+
+.wc-sidebar-footer {
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px solid color-mix(in srgb, @wc_window_fg 9%, @wc_window_bg);
+}
+
+.wc-sidebar-footer button {
+  min-height: 0;
+  padding: 3px 9px;
+  font-size: 0.88em;
+}
+
+.wc-sidebar-search {
+  min-height: 0;
+  margin-bottom: 4px;
+  padding: 3px 8px;
+  border-radius: 6px;
+  font-size: 0.88em;
+  border: 1px solid @wc_border;
+  background: color-mix(in srgb, @wc_window_fg 6%, @wc_sidebar_bg);
+  color: @wc_window_fg;
+  box-shadow: none;
+  outline: none;
+}
+
+.wc-sidebar-search:focus,
+.wc-sidebar-search:focus-within {
+  border-color: color-mix(in srgb, @wc_accent_bg 50%, @wc_border);
+  box-shadow: none;
+  outline: none;
+}
+
+.wc-sidebar-section {
+  font-size: 0.68em;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  color: @wc_muted;
+  margin: 10px 8px 2px 8px;
+}
+
+.wc-nav-row {
+  padding: 5px 8px;
+  border-radius: 6px;
+  color: @wc_muted;
+  font-size: 0.88em;
+  font-weight: 500;
+}
+
+.wc-nav-row:hover {
+  background: color-mix(in srgb, @wc_window_fg 7%, @wc_sidebar_bg);
+  color: @wc_window_fg;
+}
+
+.wc-nav-row.selected {
+  background: @wc_accent_bg;
+  color: @wc_accent_fg;
+  font-weight: 600;
+}
+
+.wc-nav-row:focus-visible,
+.wc-option-row:focus-visible,
+.wc-browser-row:focus-visible {
+  outline: 2px solid @wc_accent_bg;
+  outline-offset: -2px;
+}
+
+.wc-nav-icon {
+  -gtk-icon-size: 15px;
+}
+
+.wc-content-scroller > viewport {
+  background: none;
+}
+
+/* Flat settings rows: Welcome, Browser, Wallpapers, Repositories */
+
+.wc-option-row,
+.wc-browser-row,
+.wc-setting-row {
+  padding: 12px 14px;
+  border-top: 1px solid @wc_border;
+  background: transparent;
+  color: @wc_window_fg;
+}
+
+.wc-option-row:hover,
+.wc-browser-row:hover {
+  background: @wc_hover;
+}
+
+.wc-option-row:disabled,
+.wc-browser-row:disabled {
+  opacity: 0.55;
+}
+
+.wc-browser-row.selected {
+  background: color-mix(in srgb, @wc_accent_bg 16%, @wc_card_bg);
+  box-shadow: inset 3px 0 0 @wc_accent_bg;
+}
+
+.wc-option-icon {
+  -gtk-icon-size: 20px;
+  color: @wc_muted;
+}
+
+.wc-option-title {
+  font-weight: 600;
+}
+
+.wc-row-chevron {
+  -gtk-icon-size: 16px;
+  color: @wc_subtle;
+}
+
+.wc-browser-icon {
+  -gtk-icon-size: 32px;
+}
+
+.wc-welcome-title {
+  font-size: 1.6em;
+  font-weight: 700;
+}
+
+/* Sliders */
+
+scale trough {
+  background: color-mix(in srgb, @wc_window_fg 12%, @wc_card_bg);
+  border: none;
+  border-radius: 999px;
+  min-height: 6px;
+}
+
+scale highlight {
+  background: @wc_accent_bg;
+  border-radius: 999px;
+}
+
+scale slider {
+  background: @wc_accent_bg;
+  border: 1px solid @wc_accent_bg;
+  border-radius: 999px;
+  min-width: 14px;
+  min-height: 14px;
+}
+
+/* Activity log: fixed bottom sheet */
+
+.wc-activity {
+  padding: 14px 16px 16px 16px;
+  background: @wc_card_bg;
+  border-top: 1px solid @wc_border;
+  border-top-left-radius: 14px;
+  border-top-right-radius: 14px;
+  box-shadow: 0 -8px 28px alpha(black, 0.30);
+}
+
+popover > contents {
+  background: @wc_popover_bg;
+  color: @wc_window_fg;
+  border: 1px solid @wc_border;
+  border-radius: 10px;
+  padding: 6px;
+}
+
+menuitem {
+  border-radius: 6px;
+}
+
+menuitem:hover {
+  background: color-mix(in srgb, @wc_accent_bg 18%, @wc_card_bg);
+}

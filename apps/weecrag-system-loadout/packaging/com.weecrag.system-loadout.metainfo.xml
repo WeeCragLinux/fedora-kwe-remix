@@ -1,0 +1,257 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+
+  <id>com.weecrag.system-loadout</id>
+
+  <name>KWE System Loadout</name>
+  <summary>Guided setup wizard for Fedora gaming, content creation, and development</summary>
+
+  <metadata_license>MIT</metadata_license>
+  <project_license>MIT</project_license>
+
+  <description>
+    <p>
+      KWE System Loadout gets a fresh Fedora install ready for gaming, content creation,
+      and development - without the terminal. Pick exactly what you want from a curated
+      list, click Install, and you are done.
+    </p>
+    <p>
+      Nothing is selected by default. Every item shows whether it is already installed
+      before you commit. One password prompt covers the package installation.
+    </p>
+  </description>
+
+  <launchable type="desktop-id">com.weecrag.system-loadout.desktop</launchable>
+
+  <url type="homepage">https://github.com/WeeCragLinux</url>
+  <url type="bugtracker">https://github.com/WeeCragLinux/issues</url>
+
+  <developer id="com.linuxgamerlife">
+    <name>WeeCrag</name>
+  </developer>
+
+  <categories>
+    <category>Utility</category>
+  </categories>
+
+  <keywords>
+    <keyword>fedora</keyword>
+    <keyword>setup</keyword>
+    <keyword>gaming</keyword>
+    <keyword>install</keyword>
+    <keyword>packages</keyword>
+    <keyword>steam</keyword>
+    <keyword>drivers</keyword>
+    <keyword>wizard</keyword>
+  </keywords>
+
+  <supports>
+    <control>pointing</control>
+    <control>keyboard</control>
+  </supports>
+
+  <requires>
+    <display_length compare="ge">768</display_length>
+  </requires>
+
+  <releases>
+    <release version="3.0.2" date="2026-11-29">
+      <description>
+        <p>Power Profile Manager installs from the LGL Toolkit COPR, and three more LGL apps join the catalogue.</p>
+        <ul>
+          <li>LGL Power Profile Manager installs from the LGL Toolkit COPR, which has a Fedora 45 chroot</li>
+          <li>LGL Games Launcher added to Game Launchers</li>
+          <li>LGL EAC v2 Checker added to Windows Compatibility</li>
+          <li>LGL Text Editor added to Communication &amp; Productivity</li>
+          <li>AppImage and other user-scope installs use the invoking account's home instead of falling back to root, and an unresolved account fails with a clear message</li>
+          <li>LGL VM Curator installs from the LGL Essentials COPR as lgl-vm-curator</li>
+        </ul>
+      </description>
+    </release>
+    <release version="3.0.1" date="2026-11-08">
+      <description>
+        <p>Essentials is more flexible, AppImages now appear in the application menu, and the AI coding tools install normally.</p>
+        <ul>
+          <li>Select any number of file managers and terminals on Essentials</li>
+          <li>New Wi-Fi section with NetworkManager-wifi, wpa_supplicant, and linux-firmware</li>
+          <li>Kate and KWrite added to Communication &amp; Productivity</li>
+          <li>opencode and Pi can be selected and installed instead of copied by hand</li>
+          <li>AppImages create a user-scope desktop entry and icon after installation</li>
+          <li>VM Curator installs the full qemu-system-x86 stack</li>
+          <li>Epic Games Launcher removed because Epic no longer publishes a Linux AppImage; Heroic Games Launcher remains available</li>
+        </ul>
+      </description>
+    </release>
+    <release version="3.0.0" date="2026-10-25">
+      <description>
+        <p>The interface is now built with GTK 4, so it follows the desktop theme and does not need the Qt runtime.</p>
+        <ul>
+          <li>New GTK 4 interface with the same steps and install flow</li>
+          <li>Follows the desktop theme live, including dark mode and the monospace font</li>
+          <li>Choose between the app title bar and the compositor's title bar</li>
+          <li>Help window, About dialog, and remembered window preferences</li>
+          <li>Hardened privileged helper with a private session socket, a one-time session code, and a stricter command allow-list</li>
+          <li>Bundled application icons so cards show real artwork on a fresh install</li>
+          <li>Live theme and accent updates, including the app's custom colours and monospace font</li>
+          <li>Install Now is an explicit gate before the password prompt, and the update page cannot be left while it is running</li>
+          <li>AppImages download atomically, verify pinned checksums where available, and use the matching architecture</li>
+          <li>The Flatpak follow-up prompt stays above the output, and a Continue button at the bottom left advances each ready step</li>
+          <li>The About dialog is a compact fixed-size popup with wrapped credits text</li>
+          <li>Same package name and install flow, so an upgrade needs no extra steps</li>
+        </ul>
+      </description>
+    </release>
+    <release version="2.1.3" date="2026-10-08">
+      <description>
+        <p>LGL Tool Kit now uses the shared LGL Toolkit COPR.</p>
+        <ul>
+          <li>LGL Tool Kit apps install from the linuxgamerlife/lgl-toolkit COPR</li>
+          <li>LGL SCXCTL Manager renamed to LGL Scheduler Manager</li>
+          <li>New: LGL Keychron Helper</li>
+        </ul>
+      </description>
+    </release>
+    <release version="2.1.2" date="2026-10-07">
+      <description>
+        <p>Virtualisation runtime fixes.</p>
+        <ul>
+          <li>Libvirt clients now install the local QEMU daemon runtime before service and group setup</li>
+          <li>VM Curator now installs QEMU's SDL display module</li>
+        </ul>
+      </description>
+    </release>
+    <release version="2.1.1" date="2026-10-06">
+      <description>
+        <p>Virtualisation setup fixes.</p>
+        <ul>
+          <li>VM Curator now installs its common Fedora runtime support and adds the target user to the kvm group</li>
+          <li>Libvirt setup now runs only when a libvirt-based tool is selected</li>
+          <li>Installing virt-viewer alone no longer enables the local libvirt daemon</li>
+        </ul>
+      </description>
+    </release>
+    <release version="2.1.0" date="2026-09-13">
+      <description>
+        <p>New tools, and KineticWE removed.</p>
+        <ul>
+          <li>Added Microsoft Edge and Helium to Browsers</li>
+          <li>Added cbonsai and podman to System Tools</li>
+          <li>Added LGL Papercutter to LGL Tool Kit</li>
+          <li>Added VM Curator to Virtualisation</li>
+          <li>Removed the KineticWE page - no longer supported</li>
+        </ul>
+      </description>
+    </release>
+    <release version="2.0.3" date="2026-07-12">
+      <description>
+        <p>Bug fix release.</p>
+        <ul>
+          <li>Fixed Flatpak installs failing for Flatseal, Zed, and GitHub Desktop</li>
+          <li>Fixed Tenacity never actually installing despite being selectable</li>
+          <li>Fixed reboot buttons on the Update and Done pages not triggering polkit</li>
+          <li>Fixed Flatpak install-detection missing Fedora's ESR-branded Thunderbird build</li>
+        </ul>
+      </description>
+    </release>
+    <release version="2.0.2" date="2026-07-12">
+      <description>
+        <p>Bug fix release.</p>
+        <ul>
+          <li>Fixed a "could not connect to helper socket" error when accepting the Flatpak update prompt on the System Update page</li>
+        </ul>
+      </description>
+    </release>
+    <release version="2.0.1" date="2026-07-12">
+      <description>
+        <p>Bug fix release.</p>
+        <ul>
+          <li>Fixed app icon losing transparency (background baked in as opaque white instead of transparent)</li>
+        </ul>
+      </description>
+    </release>
+    <release version="2.0.0" date="2026-07-12">
+      <description>
+        <p>LGL Tool Kit, KineticWE, and a reorganised Development Tools / Gaming / System Tools layout.</p>
+        <ul>
+          <li>New "LGL Tool Kit" page - LGL SCXCTL Manager, LGL DNF Helper, LGL Emoji Picker, LGL Colour Picker, LGL Power Profile Manager, replacing the standalone SCX Scheduler Tools page</li>
+          <li>New "KineticWE" page (COPR), with an IMPORTANT notice about it obsoleting stock KWin packages</li>
+          <li>"Python &amp; CLI Dev Tools" page renamed to "Development Tools"; added Zed and GitHub Desktop</li>
+          <li>tldr moved to System Tools, yt-dlp moved to Content Creation</li>
+          <li>System Tools split into CLI/GUI sections; Faugus Game Launcher added to Gaming; Tenacity and LibreOffice added</li>
+          <li>Flatpak update step added to System Update page</li>
+          <li>Fixed Reboot Now button on Done page doing nothing on failure</li>
+          <li>Fixed mesa-vulkan-drivers to use the RPM Fusion freeworld variant on Fedora 44+</li>
+        </ul>
+      </description>
+    </release>
+    <release version="1.1.2" date="2026-03-30">
+      <description>
+        <p>Fedora 44 compatibility.</p>
+        <ul>
+          <li>Fedora 44 support added</li>
+          <li>Bootstrap now uses python3-dnf5-plugins instead of dnf-plugins-core (correct DNF5 package for Fedora 43+)</li>
+        </ul>
+      </description>
+    </release>
+    <release version="1.1.1" date="2026-03-22">
+      <description>
+        <p>Bug fixes and controller support.</p>
+        <ul>
+          <li>Added kernel-modules-extra for controller and input device support</li>
+          <li>Fixed Flatpak progress output spamming the log</li>
+          <li>Fixed clipboard buttons on Done page for Wayland</li>
+          <li>Fixed graphical artifact during Flatpak installs</li>
+          <li>Improved first launch reliability after install from Discover</li>
+        </ul>
+      </description>
+    </release>
+    <release version="1.0.4" date="2026-03-10">
+      <description>
+        <p>Packaging fix.</p>
+        <ul>
+          <li>Metainfo file renamed to reverse-DNS format to match component ID and desktop file</li>
+        </ul>
+      </description>
+    </release>
+    <release version="1.0.3" date="2026-03-10">
+      <description>
+        <p>Packaging fix.</p>
+        <ul>
+          <li>Desktop file renamed to reverse-DNS format to satisfy AppStream validation</li>
+        </ul>
+      </description>
+    </release>
+    <release version="1.0.2" date="2026-03-10">
+      <description>
+        <p>Packaging fix.</p>
+        <ul>
+          <li>Fixed AppStream metadata component ID so the app appears correctly in Discover</li>
+        </ul>
+      </description>
+    </release>
+    <release version="1.0.1" date="2026-03-10">
+      <description>
+        <p>Bug fix release.</p>
+        <ul>
+          <li>Fixed Panel Colorizer download failing due to spaces in temp directory path</li>
+          <li>Fixed Panel Colorizer log showing garbled binary text</li>
+          <li>Fixed KZones download failing due to same space-in-path issue</li>
+          <li>Fixed kernel warning box overlapping log output on System Update page</li>
+          <li>Clarified reboot confirmation dialog wording</li>
+          <li>Added Secure Boot warning on CachyOS Kernel page</li>
+        </ul>
+      </description>
+    </release>
+    <release version="1.0.1" date="2026-12-29">
+      <description><p>Match KWE Welcome theme, remove LGL's Choice, add Luciole and generated icons.</p></description>
+    </release>
+    <release version="1.0.0" date="2026-03-09">
+      <description>
+        <p>Initial release.</p>
+      </description>
+    </release>
+  </releases>
+
+  <content_rating type="oars-1.1" />
+
+</component>

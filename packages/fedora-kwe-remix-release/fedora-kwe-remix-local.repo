@@ -1,0 +1,10 @@
+# Local Fedora KWE Remix repository containing first-party remix apps
+# installable on demand (KWE System Loadout).
+[local-remix]
+name=Fedora KWE Remix Local Repository
+baseurl=file:///usr/share/fedora-kwe-remix/repo
+enabled=1
+gpgcheck=0
+repo_gpgcheck=0
+metadata_expire=never
+skip_if_unavailable=1

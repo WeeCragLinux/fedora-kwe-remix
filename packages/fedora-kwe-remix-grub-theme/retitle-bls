@@ -1,0 +1,43 @@
+#!/bin/bash
+# Rewrite Fedora BLS boot-entry titles into short Fedora KWE Remix labels.
+# Used by the kickstart %post and by the kernel-install plugin so newly
+# installed kernel-ogc and stock kernels keep matching menu labels.
+set -u
+
+BOOT_ROOT=/boot
+if [ "${1:-}" = "--boot-root" ] && [ -n "${2:-}" ]; then
+    BOOT_ROOT="$2"
+fi
+ENTRY_DIR="$BOOT_ROOT/loader/entries"
+[ -d "$ENTRY_DIR" ] || exit 0
+
+shopt -s nullglob
+for entry in "$ENTRY_DIR"/*.conf; do
+    version="$(sed -n 's/^version[[:space:]][[:space:]]*//p' "$entry" | head -n 1 | tr -d '\r')"
+    [ -n "$version" ] || continue
+
+    case "$version" in
+        *-ogc*)
+            base="${version%%-ogc*}"
+            title="Fedora KWE Remix — OGC kernel $base"
+            ;;
+        0-rescue*)
+            title="Fedora KWE Remix — rescue"
+            ;;
+        *)
+            base="${version%%-*}"
+            title="Fedora KWE Remix — stock kernel $base"
+            ;;
+    esac
+
+    if grep -q '^title[[:space:]]' "$entry"; then
+        tmp="$(mktemp "${entry}.XXXXXX")" || exit 0
+        awk -v title="$title" '
+            BEGIN { done = 0 }
+            /^title[[:space:]]/ && !done { print "title      " title; done = 1; next }
+            { print }
+        ' "$entry" > "$tmp" && cat "$tmp" > "$entry"
+        rm -f "$tmp"
+    fi
+done
+exit 0

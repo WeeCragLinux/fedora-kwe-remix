@@ -1,0 +1,25 @@
+Source offer / provenance for the Fedora KWE Remix kernel-ogc packages
+====================================================================
+
+These packages contain binaries from the Open Gaming Collective (OGC) kernel.
+
+Upstream project: https://github.com/OpenGamingCollective/linux
+Upstream packaging: https://github.com/OpenGamingCollective/kernel-packages
+Upstream release artifact used for this build:
+  ghcr.io/opengamingcollective/kernel-packages-fedora:latest-fc45
+  Kernel release: 7.3.9-ogc2.1.fc45.x86_64 (verified at build time)
+
+The binaries are redistributed under the GNU General Public License version 2.
+The corresponding source is available from:
+  https://github.com/OpenGamingCollective/linux/releases/tag/v7.3.9-ogc2.1
+and the packaging recipes from:
+  https://github.com/OpenGamingCollective/kernel-packages
+
+Fedora KWE Remix changes from upstream packaging:
+  * package names are kernel-ogc, kernel-ogc-core, kernel-ogc-modules and
+    kernel-ogc-devel instead of kernel, kernel-core, kernel-modules and
+    kernel-devel, so they can coexist with Fedora's stock kernel packages;
+  * kernel-ogc-devel-matched, kernel-ogc-headers and kernel tools/perf
+    subpackages are not shipped in this repackaged family.
+
+No kernel binary or module was modified in this repackaging step.

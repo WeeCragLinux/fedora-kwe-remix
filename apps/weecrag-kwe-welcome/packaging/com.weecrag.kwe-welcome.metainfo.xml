@@ -1,0 +1,67 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>com.weecrag.kwe-welcome</id>
+  <name>KWE Welcome</name>
+  <summary>First-login welcome helper for Fedora KWE Remix</summary>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>MIT</project_license>
+  <developer id="com.weecrag">
+    <name>WeeCrag</name>
+  </developer>
+  <description>
+    <p>
+      KWE Welcome is the first-login setup helper for Fedora KWE Remix. It opens
+      on a Welcome screen with basic sections for DNF parallel download
+      tuning, running system updates, explaining how updates and version locks
+      work, installing LGL System Loadout on demand, and choosing a first web
+      browser.
+    </p>
+    <p>
+      Nothing is installed and no system setting is changed until the user
+      selects an action, confirms it, and authenticates through polkit. The app
+      runs no background service and collects no telemetry.
+    </p>
+  </description>
+  <launchable type="desktop-id">com.weecrag.kwe-welcome.desktop</launchable>
+  <url type="homepage">https://github.com/weecrag/fedora-kwe-remix</url>
+  <content_rating type="oars-1.1" />
+  <releases>
+    <release version="2.6.1" date="2026-12-29"><description><p>Fix two-digit slider value width and System Loadout icon/labels.</p></description></release>
+    <release version="2.6.0" date="2026-12-29">
+      <description><p>Install KWE System Loadout on demand from the local remix repository and version-lock it after installation.</p></description>
+    </release>
+    <release version="2.5.0" date="2026-12-29">
+      <description><p>Open the preinstalled KWE System Loadout from the System Loadout section.</p></description>
+    </release>
+    <release version="2.4.0" date="2026-12-29">
+      <description>
+        <p>Remove the title bar, compact the sidebar search and navigation, and explicitly apply the Noctalia palette background across all window/content surfaces.</p>
+      </description>
+    </release>
+    <release version="2.3.0" date="2026-12-29">
+      <description>
+        <p>Follow the live Noctalia colour scheme, restyle the app to match Kinetic Settings, and bundle custom symbolic icons so no system icon theme is required.</p>
+      </description>
+    </release>
+    <release version="2.2.0" date="2026-12-29">
+      <description>
+        <p>Add Wallpapers and Repositories sections, allowlisted repository enabling for RPM Fusion Free, RPM Fusion Nonfree, and Terra, and KineticWE logo artwork.</p>
+      </description>
+    </release>
+    <release version="2.1.0" date="2026-12-29">
+      <description>
+        <p>Full Noctalia Settings-style rebuild with solid accent sidebar selection, flat inset cards, custom theme-proof settings rows, and Noctalia-style browser selection and welcome cards.</p>
+      </description>
+    </release>
+    <release version="2.0.0" date="2026-12-29">
+      <description>
+        <p>Redesigned as a basic Welcome-screen helper with Tweaks, Update, Updating Guide, LGL Loadout install, and First Browser tabs synced from LGL System Loadout.</p>
+      </description>
+    </release>
+    <release version="1.0.0" date="2026-12-29">
+      <description>
+        <p>Initial first-run welcome app with opt-in gaming app quick picks and DNF parallel download tuning.</p>
+      </description>
+    </release>
+  </releases>
+</component>

@@ -1,0 +1,12 @@
+[Desktop Entry]
+Type=Application
+Name=KWE Welcome
+GenericName=First-Run Welcome
+Comment=Choose optional apps and DNF download settings for Fedora KWE Remix
+Exec=weecrag-kwe-welcome
+Icon=weecrag-kwe-welcome
+Terminal=false
+Categories=Utility;
+Keywords=KWE;Welcome;Fedora;Remix;Gaming;DNF;Downloads;Setup;
+StartupNotify=true
+StartupWMClass=com.weecrag.kwe-welcome

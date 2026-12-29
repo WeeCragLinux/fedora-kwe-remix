@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=KWE Welcome
+Comment=First-run welcome setup for Fedora KWE Remix
+Exec=weecrag-kwe-welcome --autostart
+Icon=weecrag-kwe-welcome
+Terminal=false
+NoDisplay=true
+X-GNOME-Autostart-enabled=true

@@ -1,0 +1,127 @@
+{
+    "$schema": "https://github.com/fastfetch-cli/fastfetch/raw/dev/doc/json_schema.json",
+    // No logo override: fastfetch keeps using its default Fedora logo.
+    "display": {
+        "separator": "",
+        "brightColor": false,
+        "color": {
+            "keys": "1;38;2;201;139;189",
+            "output": "1;38;2;217;217;217"
+        },
+        "percent": {
+            "color": {
+                "green": "1;32",
+                "yellow": "1;33",
+                "red": "1;31"
+            }
+        }
+    },
+    "modules": [
+        {
+            "type": "title",
+            "key": "{#1;38;2;255;255;255}╭──────── {#}",
+            "color": {
+                "user": "1;38;2;255;255;255",
+                "at": "1;38;2;217;217;217",
+                "host": "1;38;2;143;207;192"
+            }
+        },
+        {
+            "type": "custom",
+            "key": "{#1;38;2;255;255;255}│"
+        },
+        {
+            "type": "custom",
+            "key": "{#1;38;2;255;255;255}│    {#1;38;2;166;217;166}System Information"
+        },
+        {
+            "type": "os",
+            "key": "{#1;38;2;255;255;255}│{#keys}  ◉ OS          "
+        },
+        {
+            "type": "kernel",
+            "key": "{#1;38;2;255;255;255}│{#keys}  ◆ Kernel      "
+        },
+        {
+            "type": "uptime",
+            "key": "{#1;38;2;255;255;255}│{#keys}  ◷ Uptime      "
+        },
+        {
+            "type": "command",
+            "key": "{#1;38;2;255;255;255}│{#keys}  ▣ OS Age      ",
+            "text": "created=$(stat -c %W / 2>/dev/null); if [ -z \"$created\" ] || [ \"$created\" -le 0 ] 2>/dev/null; then created=$(rpm -q --qf '%{INSTALLTIME}\\n' fedora-release 2>/dev/null | head -n 1); fi; now=$(date +%s); if [ -n \"$created\" ] && [ \"$created\" -gt 0 ] 2>/dev/null; then days=$(( (now - created) / 86400 )); if [ \"$days\" -le 0 ]; then printf 'today'; else printf '%s days' \"$days\"; fi; else printf 'unknown'; fi",
+            "useOutput": "stdout"
+        },
+        {
+            "type": "packages",
+            "key": "{#1;38;2;255;255;255}│{#keys}  ▦ Packages    ",
+            "format": "{rpm} (rpm), {flatpak-all} (flatpak), {appimage} (appimage)"
+        },
+        {
+            "type": "custom",
+            "key": "{#1;38;2;255;255;255}│"
+        },
+        {
+            "type": "custom",
+            "key": "{#1;38;2;255;255;255}│    {#1;38;2;166;217;166}Desktop Environment"
+        },
+        {
+            "type": "de",
+            "key": "{#1;38;2;255;255;255}│{#keys}  ▸ DE          "
+        },
+        {
+            "type": "wm",
+            "key": "{#1;38;2;255;255;255}│{#keys}  ▸ WM          "
+        },
+        {
+            "type": "shell",
+            "key": "{#1;38;2;255;255;255}│{#keys}  › Shell       "
+        },
+        {
+            "type": "custom",
+            "key": "{#1;38;2;255;255;255}│"
+        },
+        {
+            "type": "custom",
+            "key": "{#1;38;2;255;255;255}│    {#1;38;2;166;217;166}Hardware Information"
+        },
+        {
+            "type": "cpu",
+            "key": "{#1;38;2;255;255;255}│{#keys}  ◈ CPU         "
+        },
+        {
+            "type": "gpu",
+            "key": "{#1;38;2;255;255;255}│{#keys}  ◈ GPU         ",
+            "hideType": "integrated",
+            "format": "{name} [{type}]"
+        },
+        {
+            "type": "command",
+            "key": "{#1;38;2;255;255;255}│{#keys}  ◇ GPU Driver  ",
+            "text": "v=$(rpm -q --qf '%{VERSION}\\n' mesa-dri-drivers 2>/dev/null | sort -u | head -n 1); if [ -z \"$v\" ]; then v=$(glxinfo -B 2>/dev/null | sed -n 's/.*Mesa //p' | head -n 1); fi; printf '%s' \"${v:-unknown}\"",
+            "useOutput": "stdout"
+        },
+        {
+            "type": "memory",
+            "key": "{#1;38;2;255;255;255}│{#keys}  ▤ Memory      "
+        },
+        {
+            "type": "disk",
+            "key": "{#1;38;2;255;255;255}│{#keys}  ▥ Disk (/)    ",
+            "folders": "/"
+        },
+        {
+            "type": "custom",
+            "key": "{#1;38;2;255;255;255}│"
+        },
+        {
+            "type": "custom",
+            "key": "{#1;38;2;255;255;255}│    {#}",
+            "format": "{##8B91A3}● {##6FA8D6}● {##67BFB2}● {##8BC98A}● {##D4C879}● {##D99A6C}● {##D9787F}● {##B286C8}●"
+        },
+        {
+            "type": "custom",
+            "key": "{#1;38;2;255;255;255}╰────────────────────────────╯"
+        }
+    ]
+}

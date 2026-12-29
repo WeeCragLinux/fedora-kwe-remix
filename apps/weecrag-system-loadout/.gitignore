@@ -1,0 +1,12 @@
+MEMORY.md
+v3_update.md
+build/
+build-*/
+dist/
+result/
+*.tar.gz
+*.rpm
+*.o
+*.so
+CMakeCache.txt
+CMakeFiles/

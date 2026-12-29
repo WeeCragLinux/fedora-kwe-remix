@@ -1,0 +1,50 @@
+#!/bin/bash
+# Idempotently point Fedora's GRUB config at the Fedora KWE Remix theme.
+# Usage: configure-grub-theme [install|uninstall]
+set -u
+
+ACTION="${1:-install}"
+GRUBFILE=/etc/default/grub
+THEME=/boot/grub2/themes/fedora-kwe-remix/theme.txt
+GFXMODE="2560x1440x32,1920x1080x32,1280x800x32,2560x1440,1920x1080,1280x800,auto"
+
+[ -f "$GRUBFILE" ] || touch "$GRUBFILE" || exit 1
+
+if [ ! -f "${GRUBFILE}.fedora-kwe-remix.bak" ]; then
+    cp -a "$GRUBFILE" "${GRUBFILE}.fedora-kwe-remix.bak" 2>/dev/null || true
+fi
+
+set_key() {
+    local key="$1" value="$2"
+    if grep -q "^${key}=" "$GRUBFILE"; then
+        sed -i "s|^${key}=.*|${key}=\"${value}\"|" "$GRUBFILE" || exit 1
+    else
+        printf '%s="%s"\n' "$key" "$value" >> "$GRUBFILE" || exit 1
+    fi
+}
+
+unset_key() {
+    local key="$1"
+    sed -i "/^${key}=/d" "$GRUBFILE" || exit 1
+}
+
+if [ "$ACTION" = "install" ]; then
+    set_key GRUB_THEME "$THEME"
+    set_key GRUB_GFXMODE "$GFXMODE"
+    # Keep GRUB in graphical mode if a previous config forced console output.
+    sed -i 's|^GRUB_TERMINAL=.*|#&|; s|^GRUB_TERMINAL_OUTPUT=.*|#&|' "$GRUBFILE" || true
+else
+    unset_key GRUB_THEME
+    unset_key GRUB_GFXMODE
+fi
+
+# On a running installed system regenerate grub.cfg immediately. In the
+# Anaconda chroot /run/systemd/system is absent; the kickstart %post generates
+# the config after retitling the BLS entries.
+if [ "${KWE_SKIP_GRUB_MKCONFIG:-0}" != "1" ] \
+   && [ -d /run/systemd/system ] \
+   && [ -f /boot/grub2/grub.cfg ] \
+   && command -v grub2-mkconfig >/dev/null 2>&1; then
+    grub2-mkconfig -o /boot/grub2/grub.cfg >/dev/null 2>&1 || true
+fi
+exit 0

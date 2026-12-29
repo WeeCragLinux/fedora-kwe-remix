@@ -1,0 +1,15 @@
+[Desktop Entry]
+Type=Application
+Name=KWE System Loadout
+Name[en_GB]=KWE System Loadout
+GenericName=Fedora Setup Wizard
+GenericName[en_GB]=Fedora Setup Wizard
+Comment=Set up your Fedora system for gaming, content creation, and development
+Comment[en_GB]=Set up your Fedora system for gaming, content creation, and development
+Exec=weecrag-system-loadout
+Icon=weecrag-system-loadout
+Terminal=false
+Categories=Utility;
+Keywords=fedora;setup;gaming;install;packages;steam;drivers;wizard;
+StartupNotify=true
+StartupWMClass=weecrag-system-loadout

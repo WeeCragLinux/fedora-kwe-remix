@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<gresources>
+  <gresource prefix="/com/weecrag/kwe-welcome">
+    <file>style.css</file>
+    <file>icons/weecrag-kwe-welcome.png</file>
+    <file>icons/lgl-system-loadout.png</file>
+    <file>icons/weecrag-system-loadout.png</file>
+    <file>icons/browsers/vivaldi.png</file>
+    <file>icons/browsers/helium.png</file>
+    <file>icons/browsers/chromium.png</file>
+    <file>icons/browsers/edge.png</file>
+    <file>icons/browsers/brave.png</file>
+    <file>icons/browsers/chrome.png</file>
+    <file>icons/browsers/firefox.png</file>
+    <file>icons/browsers/librewolf.png</file>
+    <file>icons/browsers/waterfox.png</file>
+    <file>icons/browsers/zen.png</file>
+    <file>icons/browsers/floorp.png</file>
+    <file>icons/tiles/tweaks.png</file>
+    <file>icons/tiles/update.png</file>
+    <file>icons/tiles/guide.png</file>
+    <file>icons/tiles/browser.png</file>
+    <file>icons/scalable/actions/wc-back-symbolic.svg</file>
+    <file>icons/scalable/actions/wc-browser-symbolic.svg</file>
+    <file>icons/scalable/actions/wc-chevron-down-symbolic.svg</file>
+    <file>icons/scalable/actions/wc-chevron-right-symbolic.svg</file>
+    <file>icons/scalable/actions/wc-guide-symbolic.svg</file>
+    <file>icons/scalable/actions/wc-lgl-symbolic.svg</file>
+    <file>icons/scalable/actions/wc-repositories-symbolic.svg</file>
+    <file>icons/scalable/actions/wc-tweaks-symbolic.svg</file>
+    <file>icons/scalable/actions/wc-update-symbolic.svg</file>
+    <file>icons/scalable/actions/wc-wallpapers-symbolic.svg</file>
+    <file alias="HELP.md">../../HELP.md</file>
+  </gresource>
+</gresources>

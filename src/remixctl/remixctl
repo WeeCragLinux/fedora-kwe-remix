@@ -1,0 +1,413 @@
+#!/usr/bin/env python3
+"""remixctl - small maintenance helper for Fedora KWE Remix.
+
+Remix-managed packages (Fedora KWE Remix packages, KineticWE, and kernel-ogc*)
+are version-locked so ordinary DNF upgrades cannot move them. Only
+'remixctl update' applies a published remix update after normal DNF and
+Flatpak updates. Stock Fedora kernel packages are not locked.
+
+  remixctl update        normal DNF upgrade + Flatpak update, then remix updates
+  remixctl lock          apply versionlock entries for installed remix packages
+  remixctl status        show kernel, package families, and locked remix packages
+  remixctl kernel status alias for status
+  remixctl kernel update placeholder until the public remix repository exists
+  remixctl version       show the helper version
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import os
+import shutil
+import subprocess
+import sys
+import tempfile
+import tomllib
+from pathlib import Path
+
+VERSION = "45-4"
+VERSIONLOCK_PATH = Path("/etc/dnf/versionlock.toml")
+
+STOCK_KERNEL_PACKAGES = {
+    "kernel",
+    "kernel-core",
+    "kernel-modules",
+    "kernel-modules-core",
+    "kernel-modules-extra",
+    "kernel-devel",
+    "kernel-devel-matched",
+}
+
+KINETICWE_PACKAGES = {
+    "kineticwe",
+    "kineticwe-noctalia",
+    "kineticwe-greeter",
+    "xdg-desktop-portal-kwe",
+}
+
+
+class RemixError(RuntimeError):
+    """A user-facing remixctl error."""
+
+
+def info(message: str) -> None:
+    print(f"remixctl: {message}", flush=True)
+
+
+def warn(message: str) -> None:
+    print(f"remixctl: warning: {message}", file=sys.stderr, flush=True)
+
+
+def require_root() -> None:
+    if os.geteuid() != 0:
+        raise RemixError("this command must be run as root (use sudo)")
+
+
+def run(
+    command: list[str],
+    *,
+    capture: bool = False,
+    check: bool = True,
+) -> subprocess.CompletedProcess[str]:
+    try:
+        proc = subprocess.run(command, text=True, capture_output=capture)
+    except FileNotFoundError as exc:
+        raise RemixError(f"required command not found: {command[0]}") from exc
+    if check and proc.returncode != 0:
+        detail = ""
+        if capture:
+            detail = (proc.stderr or proc.stdout or "").strip()
+        if detail:
+            detail = f"\n{detail}"
+        raise RemixError(
+            f"command failed with exit status {proc.returncode}: {' '.join(command)}{detail}"
+        )
+    return proc
+
+
+def installed_packages() -> list[tuple[str, str]]:
+    proc = run(
+        ["rpm", "-qa", "--qf", "%{NAME}\t%{EVR}\n"],
+        capture=True,
+    )
+    packages: list[tuple[str, str]] = []
+    for line in proc.stdout.splitlines():
+        if "\t" not in line:
+            continue
+        name, evr = line.split("\t", 1)
+        packages.append((name.strip(), evr.strip()))
+    return packages
+
+
+def is_remix_managed(name: str) -> bool:
+    """True for packages shipped and version-managed by the remix image.
+
+    Stock Fedora kernel packages are deliberately not included so they continue
+    to update through normal DNF and through remixctl update.
+    """
+    if name.startswith("fedora-kwe-remix-"):
+        return True
+    if name in ("weecrag-kwe-welcome", "weecrag-system-loadout"):
+        return True
+    if name in KINETICWE_PACKAGES:
+        return True
+    if name == "kernel-ogc" or name.startswith("kernel-ogc-"):
+        return True
+    return False
+
+
+def managed_installed_packages() -> list[tuple[str, str]]:
+    return sorted(
+        (name, evr)
+        for name, evr in installed_packages()
+        if is_remix_managed(name)
+    )
+
+
+def _toml_string(value: str) -> str:
+    return json.dumps(value)
+
+
+def _render_versionlock(packages: list[dict]) -> str:
+    lines = ['version = "1.0"', ""]
+    for package in packages:
+        name = package.get("name")
+        if not isinstance(name, str) or not name:
+            continue
+        lines.append("[[packages]]")
+        lines.append(f"name = {_toml_string(name)}")
+        comment = package.get("comment")
+        if isinstance(comment, str) and comment:
+            lines.append(f"comment = {_toml_string(comment)}")
+        conditions = package.get("conditions", [])
+        if not isinstance(conditions, list):
+            continue
+        for condition in conditions:
+            if not isinstance(condition, dict):
+                continue
+            lines.append("")
+            lines.append("[[packages.conditions]]")
+            for key in ("key", "comparator", "value", "arch"):
+                value = condition.get(key)
+                if isinstance(value, str) and value:
+                    lines.append(f"{key} = {_toml_string(value)}")
+        lines.append("")
+    return "\n".join(lines).rstrip() + "\n"
+
+
+def _load_versionlock_packages() -> list[dict]:
+    if not VERSIONLOCK_PATH.exists():
+        return []
+    raw = VERSIONLOCK_PATH.read_text(encoding="utf-8")
+    if not raw.strip():
+        return []
+    try:
+        data = tomllib.loads(raw)
+    except tomllib.TOMLDecodeError as exc:
+        raise RemixError(
+            f"cannot parse {VERSIONLOCK_PATH}: {exc}"
+        ) from exc
+    packages = data.get("packages", [])
+    if not isinstance(packages, list):
+        raise RemixError(f"unexpected packages table in {VERSIONLOCK_PATH}")
+    return [package for package in packages if isinstance(package, dict)]
+
+
+def _write_versionlock(content: str) -> None:
+    directory = VERSIONLOCK_PATH.parent
+    directory.mkdir(parents=True, exist_ok=True)
+    try:
+        current = VERSIONLOCK_PATH.read_text(encoding="utf-8")
+    except FileNotFoundError:
+        current = None
+    if current == content:
+        os.chmod(VERSIONLOCK_PATH, 0o644)
+        return
+    fd, temp_name = tempfile.mkstemp(
+        prefix=".versionlock.", suffix=".tmp", dir=str(directory)
+    )
+    temp_path = Path(temp_name)
+    try:
+        with os.fdopen(fd, "w", encoding="utf-8") as stream:
+            stream.write(content)
+            stream.flush()
+            os.fsync(stream.fileno())
+        os.chmod(temp_path, 0o644)
+        os.replace(temp_path, VERSIONLOCK_PATH)
+        dir_fd = os.open(directory, os.O_RDONLY)
+        try:
+            os.fsync(dir_fd)
+        finally:
+            os.close(dir_fd)
+    except Exception:
+        try:
+            temp_path.unlink()
+        except OSError:
+            pass
+        raise
+
+
+def apply_versionlocks() -> list[tuple[str, str]]:
+    """Lock all installed remix-managed packages to their current EVR.
+
+    Non-remix versionlock entries already present in versionlock.toml are
+    preserved. The file is replaced atomically and only rewritten when content
+    changes. Returns the installed (name, evr) pairs that are now locked.
+    """
+    require_root()
+    managed = managed_installed_packages()
+    existing = _load_versionlock_packages()
+    preserved = [
+        package
+        for package in existing
+        if not is_remix_managed(str(package.get("name", "")))
+    ]
+    locked_entries = [
+        {
+            "name": name,
+            "comment": "Fedora KWE Remix version lock",
+            "conditions": [
+                {"key": "evr", "comparator": "=", "value": evr}
+            ],
+        }
+        for name, evr in managed
+    ]
+    content = _render_versionlock(preserved + locked_entries)
+    _write_versionlock(content)
+    return managed
+
+
+def print_locked_packages(packages: list[tuple[str, str]]) -> None:
+    if not packages:
+        print("  none")
+        return
+    for name, evr in packages:
+        print(f"  {name}-{evr}")
+
+
+def command_lock(_args: argparse.Namespace) -> int:
+    locked = apply_versionlocks()
+    info(f"Version-locked {len(locked)} remix-managed package(s):")
+    print_locked_packages(locked)
+    return 0
+
+
+def command_update(_args: argparse.Namespace) -> int:
+    require_root()
+
+    # Enforce version locks before the normal DNF upgrade so remix-managed
+    # packages cannot move from upstream KineticWE COPR or another repo.
+    locked = apply_versionlocks()
+    info(
+        f"Version-locked {len(locked)} remix-managed package(s) before update"
+    )
+
+    info("Running normal DNF upgrade (Fedora, stock kernel, user apps)...")
+    run(["dnf", "upgrade", "--refresh", "-y"])
+
+    if shutil.which("flatpak"):
+        info("Updating Flatpak applications...")
+        proc = run(["flatpak", "update", "-y"], check=False)
+        if proc.returncode != 0:
+            warn(f"flatpak update exited with status {proc.returncode}; continuing")
+    else:
+        info("Flatpak is not installed; skipping Flatpak updates")
+
+    # Remix update phase. The signed GitHub/GitHub Releases manifest source is
+    # intentionally not configured in this test build; fail closed by leaving
+    # the locked remix packages at their installed versions.
+    info(
+        "No remix update source is configured in this build; "
+        "version-locked remix packages were not changed"
+    )
+    info("Locked remix packages:")
+    print_locked_packages(managed_installed_packages())
+    info("Update run complete. Reboot if DNF installed a new stock kernel.")
+    info("kernel-ogc and other remix packages are version-locked until a remix update is published.")
+    return 0
+
+
+def command_status() -> int:
+    print(f"remixctl {VERSION}")
+    print(f"Running kernel: {os.uname().release}")
+
+    grubby = shutil.which("grubby")
+    if grubby:
+        proc = run([grubby, "--default-kernel"], capture=True, check=False)
+        default_kernel = (proc.stdout or "").strip()
+        if proc.returncode == 0 and default_kernel.startswith("/boot/vmlinuz-"):
+            print(f"Default GRUB kernel: {default_kernel}")
+
+    ogc_entries = sorted(
+        (
+            path.name.removeprefix("vmlinuz-")
+            for path in Path("/boot").glob("vmlinuz-*-ogc*")
+        ),
+        reverse=True,
+    )
+    if ogc_entries:
+        print("Installed OGC kernels in /boot:")
+        for entry in ogc_entries:
+            print(f"  {entry}")
+    else:
+        print("Installed OGC kernels in /boot: none")
+
+    packages = installed_packages()
+    ogc_packages = [f"{name}-{evr}" for name, evr in packages if name.startswith("kernel-ogc")]
+    stock_packages = [
+        f"{name}-{evr}" for name, evr in packages if name in STOCK_KERNEL_PACKAGES
+    ]
+    print("kernel-ogc packages:")
+    if ogc_packages:
+        for package in sorted(ogc_packages):
+            print(f"  {package}")
+    else:
+        print("  none")
+    print("Stock Fedora kernel packages:")
+    if stock_packages:
+        for package in sorted(stock_packages):
+            print(f"  {package}")
+    else:
+        print("  none")
+
+    print("Version-locked remix packages:")
+    print_locked_packages(managed_installed_packages())
+    print("Remix update source: not configured in this build")
+    return 0
+
+
+def command_kernel_status() -> int:
+    return command_status()
+
+
+def command_kernel_update() -> int:
+    info("No kernel-ogc update source is configured in this test build.")
+    info("kernel-ogc is installed from the ISO and is independent of Fedora's stock kernel.")
+    info("Remix package updates will be delivered through 'sudo remixctl update' when the remix update source is published.")
+    info("Use 'sudo dnf upgrade --refresh' for Fedora and app updates in the meantime.")
+    return 0
+
+
+def build_parser() -> argparse.ArgumentParser:
+    parser = argparse.ArgumentParser(
+        prog="remixctl",
+        description=(
+            "Fedora KWE Remix maintenance helper. Remix-managed packages are "
+            "version-locked and only move through remixctl update; stock "
+            "kernels and user apps update normally with DNF."
+        ),
+    )
+    parser.add_argument("--version", action="version", version=f"%(prog)s {VERSION}")
+    subparsers = parser.add_subparsers(dest="command", required=True)
+
+    update = subparsers.add_parser(
+        "update",
+        help="normal DNF + Flatpak updates, then published remix updates",
+    )
+    update.set_defaults(func=command_update)
+
+    lock = subparsers.add_parser(
+        "lock",
+        help="apply versionlock entries for installed remix-managed packages",
+    )
+    lock.set_defaults(func=command_lock)
+
+    status = subparsers.add_parser("status", help="show kernel, remix, and lock state")
+    status.set_defaults(func=lambda _args: command_status())
+
+    subparsers.add_parser("version", help="show the helper version")
+
+    kernel = subparsers.add_parser("kernel", help="inspect the OGC kernel state")
+    kernel_sub = kernel.add_subparsers(dest="kernel_command", required=True)
+
+    kstatus = kernel_sub.add_parser("status", help="show OGC kernel entries and packages")
+    kstatus.set_defaults(func=lambda _args: command_kernel_status())
+
+    kupdate = kernel_sub.add_parser(
+        "update",
+        help="placeholder until the remix update source is published",
+    )
+    kupdate.set_defaults(func=lambda _args: command_kernel_update())
+
+    return parser
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = build_parser()
+    args = parser.parse_args(argv)
+    try:
+        if args.command == "version":
+            print(f"remixctl {VERSION}")
+            return 0
+        return int(args.func(args))
+    except RemixError as exc:
+        print(f"remixctl: error: {exc}", file=sys.stderr)
+        return 1
+    except KeyboardInterrupt:
+        print("remixctl: interrupted", file=sys.stderr)
+        return 130
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

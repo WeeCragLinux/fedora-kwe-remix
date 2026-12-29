@@ -1,0 +1,26 @@
+# Fedora KWE Remix: third-party repositories used by the desktop environment.
+# KineticWE is installed from the ISO and version-locked; the remix update
+# source can update it later. LGL System Loadout is not preinstalled and can be
+# installed on demand by KWE Welcome from the lgl-toolkit COPR repository.
+
+[copr:copr.fedorainfracloud.org:theblackdon:kwee]
+name=Copr repo for kwee owned by theblackdon (Fedora KWE Remix)
+baseurl=https://download.copr.fedorainfracloud.org/results/theblackdon/kwee/fedora-$releasever-$basearch/
+type=rpm-md
+skip_if_unavailable=True
+gpgcheck=1
+gpgkey=file:///etc/pki/rpm-gpg/RPM-GPG-KEY-theblackdon-kwee
+repo_gpgcheck=0
+enabled=1
+enabled_metadata=1
+
+[copr:copr.fedorainfracloud.org:linuxgamerlife:lgl-toolkit]
+name=Copr repo for lgl-toolkit owned by linuxgamerlife (Fedora KWE Remix)
+baseurl=https://download.copr.fedorainfracloud.org/results/linuxgamerlife/lgl-toolkit/fedora-$releasever-$basearch/
+type=rpm-md
+skip_if_unavailable=True
+gpgcheck=1
+gpgkey=file:///etc/pki/rpm-gpg/RPM-GPG-KEY-linuxgamerlife-lgl-toolkit
+repo_gpgcheck=0
+enabled=1
+enabled_metadata=1

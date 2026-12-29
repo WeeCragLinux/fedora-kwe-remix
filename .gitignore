@@ -1,0 +1,17 @@
+# Build outputs, caches, and release artifacts
+build/
+out/
+result/
+**/build/
+**/result/
+.cache/
+__pycache__/
+*.pyc
+*.pyo
+*.iso
+*.iso.sha256
+*.rpm
+*.src.rpm
+*.tar.gz.tmp
+*.swp
+*~

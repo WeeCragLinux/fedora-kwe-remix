@@ -1,0 +1,13 @@
+[Unit]
+Description=Prefer the newest installed OGC kernel as the default boot entry
+Documentation=https://github.com/OpenGamingCollective/kernel-packages
+After=local-fs.target
+Before=display-manager.service
+ConditionPathExists=/usr/libexec/fedora-kwe-remix/ensure-ogc-default
+
+[Service]
+Type=oneshot
+ExecStart=/usr/libexec/fedora-kwe-remix/ensure-ogc-default
+
+[Install]
+WantedBy=multi-user.target

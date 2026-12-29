@@ -1,0 +1,10 @@
+{
+  "fedora": "45",
+  "repository": "ghcr.io/opengamingcollective/kernel-packages-fedora",
+  "tag": "latest-fc45",
+  "digest": "",
+  "cosign_url": "https://github.com/sigstore/cosign/releases/download/v3.1.7/cosign-linux-amd64",
+  "cosign_sha256": "51c91de4d1a42872db0067b48518175e8cb08f6c1d53c21bdc8cb1c552f53afe",
+  "cosign_identity_regexp": "^https://github.com/OpenGamingCollective/kernel-packages/.github/workflows/fedora.yaml@.*$",
+  "cosign_issuer": "https://token.actions.githubusercontent.com"
+}

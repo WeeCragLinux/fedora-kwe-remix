@@ -1,0 +1,15 @@
+# Fedora KWE Remix defaults for new Noctalia users.
+# Noctalia reads declarative drop-ins from ~/.config/noctalia/*.toml and a
+# later choice made in the wallpaper picker is written to settings.toml, which
+# takes precedence over this default.
+
+[shell]
+# The remix is minimal, so Noctalia provides the polkit agent used by
+# LGL System Loadout and other privileged desktop actions.
+polkit_agent = true
+
+[wallpaper]
+fill_mode = "crop"
+
+[wallpaper.default]
+path = "/usr/share/wallpapers/fedora-kwe-remix/default.png"

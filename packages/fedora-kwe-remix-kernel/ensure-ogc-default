@@ -1,0 +1,26 @@
+#!/bin/bash
+# Keep the newest installed OGC kernel as the default boot entry.
+# The stock Fedora kernel and any older OGC kernels remain selectable in GRUB.
+# This script is intentionally best-effort and always exits 0 so it is safe to
+# call from a systemd oneshot unit and from remixctl after a package transaction.
+
+set -u
+PATH=/usr/sbin:/usr/bin:/sbin:/bin
+export PATH
+
+GRUBBY=/usr/sbin/grubby
+[ -x "$GRUBBY" ] || GRUBBY=/usr/bin/grubby
+[ -x "$GRUBBY" ] || exit 0
+[ -d /boot ] || exit 0
+
+kver="$(ls -1 /boot/vmlinuz-* 2>/dev/null \
+    | sed 's#^.*/vmlinuz-##' \
+    | grep -E -- '-ogc[0-9]' \
+    | sort -V \
+    | tail -n 1)"
+
+[ -n "$kver" ] || exit 0
+[ -e "/boot/vmlinuz-$kver" ] || exit 0
+
+"$GRUBBY" --set-default="/boot/vmlinuz-$kver" >/dev/null 2>&1 || exit 0
+exit 0
