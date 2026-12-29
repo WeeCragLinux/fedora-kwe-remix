@@ -30,6 +30,11 @@ void allowsTheInstallPlan()
                                            "/run/lgl-a1B2c3/punktfunk.repo", "--overwrite"}));
     g_assert_true(allowed("/usr/bin/flatpak",
                           {"install", "-y", "--system", "flathub", "com.vysp3r.ProtonPlus"}));
+    g_assert_true(allowed("/usr/bin/flatpak",
+                          {"install", "-y", "--system", "unom", "io.unom.punktfunk"}));
+    g_assert_true(allowed("/usr/bin/flatpak",
+                          {"remote-add", "--if-not-exists", "--system", "unom",
+                           "https://flatpak.unom.io/unom.flatpakrepo"}));
     g_assert_true(allowed("/usr/bin/systemctl", {"reboot"}));
     g_assert_true(allowed("/usr/sbin/usermod", {"-aG", "libvirt", "tester"}));
     g_assert_true(allowed("/usr/bin/sudo", {"-u", "tester", "/usr/bin/pipx", "install",
@@ -90,9 +95,9 @@ void rejectsUnlistedSources()
     g_assert_true(allowed("/usr/bin/curl",
                           {"-fsSL", "-o", "/run/lgl-abc/repo",
                            "https://repo.vivaldi.com/archive/vivaldi-fedora.repo"}));
-    g_assert_true(allowed("/usr/bin/curl",
-                          {"-fsSL", "-o", "/run/lgl-abc/punktfunk.repo",
-                           "https://git.unom.io/api/packages/unom/rpm/fedora-45.repo"}));
+    g_assert_false(allowed("/usr/bin/curl",
+                           {"-fsSL", "-o", "/run/lgl-abc/repo",
+                            "https://git.unom.io/api/packages/unom/rpm/fedora-45.repo"}));
 }
 
 void bindsUserOperationsToTheCaller()

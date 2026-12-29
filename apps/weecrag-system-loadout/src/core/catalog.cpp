@@ -134,7 +134,7 @@ const std::vector<Page> &build()
                      30),
                entry("systools/punktfunk", "Punktfunk",
                      "Low-latency game-streaming client. Pairs with a Punktfunk host; installs "
-                     "from the Punktfunk Fedora repository.",
+                     "as a Flatpak from the official unom repository.",
                      100),
            }}}},
 
@@ -610,7 +610,7 @@ std::string sourceFor(const std::string &key)
         {"systools/podman", "Fedora"},           {"systools/tailscale", "Fedora"},
         {"systools/tldr", "pipx"},               {"systools/flatseal", "Flatpak"},
         {"systools/moonlight", "Flatpak"},       {"systools/sunshine", "Flatpak"},
-        {"systools/parsec", "Flatpak"},          {"systools/punktfunk", "Punktfunk repo"},
+        {"systools/parsec", "Flatpak"},          {"systools/punktfunk", "Flatpak"},
 
         {"python/pip", "Fedora"},                {"python/pipx", "Fedora"},
         {"python/git", "Fedora"},

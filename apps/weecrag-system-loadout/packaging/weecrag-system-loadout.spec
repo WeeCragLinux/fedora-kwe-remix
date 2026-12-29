@@ -1,5 +1,5 @@
 Name:           weecrag-system-loadout
-Version:        1.0.5
+Version:        1.0.6
 Release:        1%{?dist}
 Summary:        KWE System Loadout setup wizard for Fedora KWE Remix
 
@@ -95,6 +95,9 @@ fi
 %{_datadir}/icons/hicolor/256x256/apps/%{name}.png
 
 %changelog
+* Tue Dec 29 2026 WeeCrag - 1.0.6-1
+- Install Punktfunk from the official Flatpak remote instead of the Fedora RPM repo
+
 * Tue Dec 29 2026 WeeCrag - 1.0.5-1
 - Make the Punktfunk repository add step repeatable with --overwrite
 

@@ -1,6 +1,6 @@
 Name:           fedora-kwe-remix-release
 Version:        45
-Release:        4%{?dist}
+Release:        5%{?dist}
 Summary:        Fedora KWE Remix release identity and repositories
 License:        MIT
 URL:            https://github.com/fedora-kwe-remix/fedora-kwe-remix
@@ -63,9 +63,13 @@ rpm --import /etc/pki/rpm-gpg/RPM-GPG-KEY-punktfunk-repository || :
 %{_datadir}/fedora-kwe-remix/repo
 
 %changelog
+* Tue Dec 29 2026 Fedora KWE Remix <noreply@example.invalid> - 45-5
+- Refresh embedded local repository with KWE System Loadout 1.0.6
+  (Punktfunk now installs from its official Flatpak remote)
+
 * Tue Dec 29 2026 Fedora KWE Remix <noreply@example.invalid> - 45-4
 - Ship and import Punktfunk package and repository GPG keys
-- Refresh the embedded local repository with KWE System Loadout 1.0.5
+- Refresh the embedded local repository with KWE System Loadout 1.0.6
 
 * Tue Dec 29 2026 Fedora KWE Remix <noreply@example.invalid> - 45-3
 - Add a persistent local remix DNF repository containing KWE System Loadout

@@ -36,10 +36,16 @@ InstallStep dnf(const std::string &id, const std::string &description,
     return step(id, description, std::move(command));
 }
 
-InstallStep flathub(const std::string &id, const std::string &label, const std::string &appId)
+InstallStep flatpakFrom(const std::string &id, const std::string &label,
+                        const std::string &remote, const std::string &appId)
 {
     return step(id, "Install " + label + " (Flatpak)",
-                {"/usr/bin/flatpak", "install", "-y", "--system", "flathub", appId});
+                {"/usr/bin/flatpak", "install", "-y", "--system", remote, appId});
+}
+
+InstallStep flathub(const std::string &id, const std::string &label, const std::string &appId)
+{
+    return flatpakFrom(id, label, "flathub", appId);
 }
 
 InstallStep pipx(const std::string &id, const std::string &tool, const std::string &user)
@@ -205,13 +211,10 @@ Steps catalogSteps(const std::string &key, const SystemInfo &system, const std::
     if (key == "systools/clean_cache")
         return {step("clean_all", "Clean the DNF cache", {"/usr/bin/dnf", "clean", "all"})};
     if (key == "systools/punktfunk")
-        return {step("punktfunk_repo_dl", "Download the Punktfunk repository file",
-                     {"/usr/bin/curl", "-fsSL", "-o", repoFile(tmpDir, "punktfunk.repo"),
-                      "https://git.unom.io/api/packages/unom/rpm/fedora-45.repo"}),
-                step("punktfunk_repo_add", "Add the Punktfunk repository",
-                     {"/usr/bin/dnf", "config-manager", "addrepo", "--from-repofile",
-                      repoFile(tmpDir, "punktfunk.repo"), "--overwrite"}),
-                dnf("punktfunk_install", "Install Punktfunk", {"punktfunk-client"})};
+        return {step("punktfunk_remote", "Add the Punktfunk Flatpak repository",
+                     {"/usr/bin/flatpak", "remote-add", "--if-not-exists", "--system",
+                      "unom", "https://flatpak.unom.io/unom.flatpakrepo"}),
+                flatpakFrom("punktfunk_flatpak", "Punktfunk", "unom", "io.unom.punktfunk")};
     if (key.rfind("systools/", 0) == 0) {
         const std::string package = key.substr(std::string("systools/").size());
         return {dnf("systool_" + package, "Install " + package, {package.c_str()})};
@@ -565,7 +568,8 @@ bool needsFlatpak(const Selection &selection)
 {
     for (const char *key :
          {"gaming/heroic", "gaming/protonplus", "systools/flatseal",
-          "systools/moonlight", "systools/sunshine", "systools/parsec", "comms/discord",
+          "systools/moonlight", "systools/sunshine", "systools/parsec",
+          "systools/punktfunk", "comms/discord",
           "comms/telegram", "obs/studio",
           "obs/plugin_aitum_multistream", "obs/plugin_gstreamer_vaapi", "obs/plugin_gstreamer",
           "obs/plugin_pw_video", "obs/plugin_vkcapture", "obs/plugin_pw_audio",
@@ -792,7 +796,6 @@ Check checkFor(const std::string &key, const SystemInfo &system)
         {"systools/cbonsai", "cbonsai"},
         {"systools/podman", "podman"},
         {"systools/tailscale", "tailscale"},
-        {"systools/punktfunk", "punktfunk-client"},
         {"python/pip", "python3-pip"},
         {"python/pipx", "pipx"},
         {"python/git", "git"},
@@ -862,6 +865,7 @@ Check checkFor(const std::string &key, const SystemInfo &system)
         {"browsers/floorp", "one.ablaze.floorp"},
         {"comms/discord", "com.discordapp.Discord"},
         {"systools/parsec", "com.parsecgaming.parsec"},
+        {"systools/punktfunk", "io.unom.punktfunk"},
         {"comms/telegram", "org.telegram.desktop"},
         {"comms/spotify", "com.spotify.Client"},
     };

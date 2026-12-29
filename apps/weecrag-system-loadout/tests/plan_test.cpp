@@ -407,6 +407,31 @@ void installsTheAiCodingToolsAsTheUser()
     g_assert_true(herdrInstalled);
 }
 
+
+void installsPunktfunkFromItsFlatpakRemote()
+{
+    SystemInfo system;
+    Selection selection;
+    selection.set("systools/punktfunk", true);
+    g_assert_true(needsFlatpak(selection));
+
+    const auto plan = buildPlan(selection, system, "/run/lgl-abc123");
+    bool addedRemote = false;
+    bool installed = false;
+    for (const auto &step : plan) {
+        if (step.id == "punktfunk_remote")
+            addedRemote = std::any_of(step.command.begin(), step.command.end(), [](const auto &arg) {
+                return arg == "https://flatpak.unom.io/unom.flatpakrepo";
+            });
+        if (step.id == "punktfunk_flatpak")
+            installed = step.command.size() >= 6 && step.command[1] == "install" &&
+                        step.command[4] == "unom" &&
+                        step.command[5] == "io.unom.punktfunk";
+    }
+    g_assert_true(addedRemote);
+    g_assert_true(installed);
+}
+
 void blocksPipxWithoutAResolvedUser()
 {
     SystemInfo system;   // no targetUser or targetHome: identity did not resolve
@@ -601,6 +626,7 @@ int main(int argc, char **argv)
     g_test_add_func("/plan/fedora-43-names", usesOldPackageNamesBeforeFedora44);
     g_test_add_func("/plan/flatpak-needed", installsFlatpakOnlyWhenNeeded);
     g_test_add_func("/plan/essentials", installsTheChosenEssentials);
+    g_test_add_func("/plan/punktfunk-flatpak", installsPunktfunkFromItsFlatpakRemote);
     g_test_add_func("/plan/wifi", installsWirelessSupport);
     g_test_add_func("/plan/editors", installsTextEditors);
     g_test_add_func("/plan/ghostty", installsGhosttyFromItsCopr);

@@ -72,7 +72,6 @@ const std::set<std::string> &allowedDownloadHosts()
     static const std::set<std::string> hosts{
         "brave-browser-rpm-release.s3.brave.com",
         "download1.rpmfusion.org",
-        "git.unom.io",
         "packages.microsoft.com",
         "repo.vivaldi.com",
     };
@@ -111,8 +110,13 @@ const std::vector<Op> &allowList()
         {"/usr/bin/flatpak",
          {fixed("install"), fixed("-y"), fixed("--system"), fixed("flathub"), package()}},
         {"/usr/bin/flatpak",
+         {fixed("install"), fixed("-y"), fixed("--system"), fixed("unom"), package()}},
+        {"/usr/bin/flatpak",
          {fixed("remote-add"), fixed("--if-not-exists"), fixed("--system"), fixed("flathub"),
           fixed("https://flathub.org/repo/flathub.flatpakrepo")}},
+        {"/usr/bin/flatpak",
+         {fixed("remote-add"), fixed("--if-not-exists"), fixed("--system"), fixed("unom"),
+          fixed("https://flatpak.unom.io/unom.flatpakrepo")}},
         {"/usr/bin/flatpak", {fixed("update"), fixed("-y"), fixed("--system")}},
 
         {"/usr/bin/rpm", {fixed("-q"), fixed("--quiet"), package()}, true},

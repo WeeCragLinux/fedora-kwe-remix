@@ -205,6 +205,9 @@
         </ul>
       </description>
     </release>
+    <release version="1.0.6" date="2026-12-29">
+      <description><p>Install Punktfunk from its official Flatpak remote.</p></description>
+    </release>
     <release version="1.0.5" date="2026-12-29">
       <description><p>Make the Punktfunk repository step retry-safe.</p></description>
     </release>

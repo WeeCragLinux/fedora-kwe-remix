@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.0.6 - 2026-12-29
+
+- Install Punktfunk from its official Flatpak remote instead of the Fedora RPM repository.
+
+
 ## 1.0.5 - 2026-12-29
 
 - Make the Punktfunk repository add step repeatable with `--overwrite`.
