@@ -334,8 +334,9 @@ when explicitly published in a signed remix manifest.
   and applied only by user-triggered `remixctl update`.
 - `.github/workflows/ci.yml` builds and tests the repository on pushes, pull
   requests, and manual dispatch; it does not publish releases.
-- `.github/workflows/release.yml` builds update assets and creates a **draft**
-  GitHub Release; the maintainer reviews the draft and publishes it manually.
+- `.github/workflows/release.yml` is run manually, builds update assets, and
+  creates a **draft** GitHub Release; the maintainer reviews the draft and
+  publishes it manually.
 - ISO files stay out of git. The ISO is built locally or, when explicitly
   requested, uploaded as a workflow artifact only.
 
@@ -361,7 +362,7 @@ scripts/write-manifest.sh
 scripts/make-remix-update-manifest.py
   generate remix-update.json from release RPM assets (signed in CI)
 scripts/release-needed.py / scripts/next-release-sequence.py
-  scheduled watcher decisions and monotonic release sequence numbering
+  manual upstream update checks and monotonic release sequence numbering
 ```
 
 `fetch-ogc-rpms.py` uses the cosign binary in `build/cache/bin/cosign` (pinned
@@ -384,7 +385,7 @@ fedora-kwe-remix/
 │   ├── fedora-kwe-remix-kernel/  # remixctl, kwe wrapper, locks, boot guard
 │   ├── fedora-kwe-remix-grub-theme/  # Modern-based GRUB theme, assets, helpers
 │   └── fedora-kwe-remix-ogc-kernel/
-├── .github/workflows/       # ci.yml, release.yml (manual + OGC/optional KineticWE watchers)
+├── .github/workflows/       # ci.yml, release.yml (manual release workflow)
 ├── packaging/remix-update.pub  # minisign public key (key ID 14756726A54512FD)
 ├── src/remixctl/remixctl
 ├── scripts/
@@ -435,8 +436,9 @@ containing `inst.ks=hd:LABEL=FEDORA-KWE-REMIX-45:/fedora-kwe-remix.ks`.
 - The installer and `/etc/os-release` still use Fedora 45 branding; only the
   remix marker, repo configs, wallpaper, greeter, packages, and helper identify
   the remix.
-- Releases are drafted by CI and require manual review/publication. Scheduled
-  watchers are maintainer-configured and skip while a draft is pending.
+- Releases are drafted by the manual GitHub Actions Release workflow and
+  require manual review/publication. Publish or delete pending drafts before
+  running another release.
 - There is no automated snapshot/rollback integration beyond restoring the
   previous versionlock file if a DNF transaction fails.
 - The existing ISO built before the update pipeline lacks `remixctl` signed

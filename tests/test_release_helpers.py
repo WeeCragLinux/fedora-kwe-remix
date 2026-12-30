@@ -111,7 +111,7 @@ class ReleaseHelpersTest(unittest.TestCase):
         with contextlib.redirect_stderr(stream):
             yield stream
 
-    def test_release_needed_draft_blocks_scheduled_watcher(self):
+    def test_release_needed_draft_blocks_check(self):
         manifest = {"packages": [{"name": "kernel-ogc", "evr": "7.3.9-ogc2.1.fc45"}]}
         releases = [{"draft": True}, {"draft": False, "prerelease": False}]
         with self.captured_stderr() as error:

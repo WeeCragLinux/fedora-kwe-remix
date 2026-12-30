@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
-"""Decide whether a scheduled watcher should build a draft remix release.
+"""Check whether a manual remix release is needed for OGC or KineticWE.
 
 Prints "true" or "false" on stdout. Diagnostics go to stderr.
 
-- Any existing draft release skips scheduled watchers so the same update is
-  not drafted again every day while the maintainer is reviewing it.
+- Any existing draft release blocks another draft so the same update is not
+  drafted repeatedly while the maintainer is reviewing it.
 - The latest published release's signed manifest is compared with the newly
   fetched OGC kernel EVR or with current KineticWE COPR package EVRs.
 """
@@ -111,7 +111,7 @@ def query_kineticwe_evrs() -> dict[str, str]:
             command, text=True, capture_output=True, timeout=300
         )
     except FileNotFoundError as exc:
-        raise RuntimeError("dnf is required for the KineticWE watcher") from exc
+        raise RuntimeError("dnf is required for the KineticWE check") from exc
     except subprocess.TimeoutExpired as exc:
         raise RuntimeError("dnf repoquery timed out") from exc
     if proc.returncode != 0:
@@ -140,8 +140,8 @@ def release_needed(
 ) -> bool:
     if has_pending_draft(releases):
         print(
-            "Draft release already exists; publish or delete it before the "
-            "watcher creates another draft.",
+            "Draft release already exists; publish or delete it before "
+            "creating another draft.",
             file=sys.stderr,
         )
         return False
@@ -199,7 +199,7 @@ def main() -> int:
     if args.component == "kineticwe":
         kineticwe_evrs = query_kineticwe_evrs()
     elif not args.kernel_release:
-        raise RuntimeError("--kernel-release is required for the OGC watcher")
+        raise RuntimeError("--kernel-release is required for the OGC check")
     needed = release_needed(
         component=args.component,
         kernel_release=args.kernel_release,

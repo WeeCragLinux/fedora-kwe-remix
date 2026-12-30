@@ -1,4 +1,4 @@
-name: Release and update watchers
+name: Release
 
 on:
   workflow_dispatch:
@@ -21,8 +21,6 @@ on:
         required: false
         type: boolean
         default: false
-  schedule:
-    - cron: "0 6 * * *"
 
 permissions:
   contents: write
@@ -35,78 +33,18 @@ jobs:
       run: ${{ steps.decide.outputs.run }}
       include_kineticwe: ${{ steps.decide.outputs.include_kineticwe }}
     steps:
-      - uses: actions/checkout@v4
-
-      - name: Install check dependencies
-        run: |
-          dnf -y install git curl jq tar gzip xz rpm python3 skopeo
-          mkdir -p /run
-          touch /run/.containerenv /etc/fedora-kwe-remix-devbox
-
-      - name: Check for a new OGC kernel
-        id: ogc
-        shell: bash
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
-            echo "needed=true" >> "$GITHUB_OUTPUT"
-            exit 0
-          fi
-          python3 scripts/fetch-ogc-rpms.py --root .
-          KERNEL_RELEASE="$(python3 -c 'import json; print(json.load(open("build/cache/ogc-rpms/source.json"))["kernel_release"])')"
-          NEEDED="$(python3 scripts/release-needed.py \
-            --repo "$GITHUB_REPOSITORY" \
-            --component ogc \
-            --kernel-release "$KERNEL_RELEASE")"
-          echo "needed=$NEEDED" >> "$GITHUB_OUTPUT"
-
-      - name: Check for a KineticWE update (optional watcher)
-        id: kineticwe
-        if: github.event_name == 'schedule' && vars.WATCH_KINETICWE == 'true'
-        shell: bash
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          dnf -y install dnf5-plugins dnf-plugins-core
-          rpm --import packages/fedora-kwe-remix-release/RPM-GPG-KEY-theblackdon-kwee
-          if ! dnf repolist --enabled 2>/dev/null | grep -q "theblackdon/kwee"; then
-            dnf -y copr enable theblackdon/kwee
-          fi
-          dnf -y makecache --refresh
-          NEEDED="$(python3 scripts/release-needed.py \
-            --repo "$GITHUB_REPOSITORY" \
-            --component kineticwe)"
-          echo "needed=$NEEDED" >> "$GITHUB_OUTPUT"
-
-      - name: Decide whether to build a draft release
+      - name: Decide release inputs
         id: decide
         shell: bash
         env:
-          EVENT_NAME: ${{ github.event_name }}
           INPUT_INCLUDE_KINETICWE: ${{ inputs.include_kineticwe }}
-          OGC_NEEDED: ${{ steps.ogc.outputs.needed }}
-          KINETICWE_NEEDED: ${{ steps.kineticwe.outputs.needed }}
         run: |
-          if [ "$EVENT_NAME" = "workflow_dispatch" ]; then
-            echo "run=true" >> "$GITHUB_OUTPUT"
-            if [ "$INPUT_INCLUDE_KINETICWE" = "true" ]; then
-              echo "include_kineticwe=true" >> "$GITHUB_OUTPUT"
-            else
-              echo "include_kineticwe=false" >> "$GITHUB_OUTPUT"
-            fi
-            exit 0
+          echo "run=true" >> "$GITHUB_OUTPUT"
+          if [ "$INPUT_INCLUDE_KINETICWE" = "true" ]; then
+            echo "include_kineticwe=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "include_kineticwe=false" >> "$GITHUB_OUTPUT"
           fi
-          RUN=false
-          INCLUDE=false
-          if [ "$OGC_NEEDED" = "true" ] || [ "$KINETICWE_NEEDED" = "true" ]; then
-            RUN=true
-          fi
-          if [ "$KINETICWE_NEEDED" = "true" ]; then
-            INCLUDE=true
-          fi
-          echo "run=$RUN" >> "$GITHUB_OUTPUT"
-          echo "include_kineticwe=$INCLUDE" >> "$GITHUB_OUTPUT"
 
   build:
     needs: check
