@@ -1,9 +1,9 @@
-NAME="Fedora KWE Remix"
+NAME="Fedora KWEEMIX"
 VERSION="45"
 VERSION_ID=45
 ID=fedora-kwe-remix
 ID_LIKE="fedora"
-PRETTY_NAME="Fedora KWE Remix 45"
+PRETTY_NAME="Fedora KWEEMIX 45"
 ANSI_COLOR="0;34"
 HOME_URL="https://github.com/fedora-kwe-remix/fedora-kwe-remix"
 DOCUMENTATION_URL="https://github.com/fedora-kwe-remix/fedora-kwe-remix/tree/main/docs"

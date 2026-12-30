@@ -5,7 +5,7 @@
 %global kverstr %{ogc_version}-%{ogc_release}.%{_arch}
 %global evr %{ogc_version}-%{ogc_release}
 
-# Fedora KWE Remix repackaging of the Open Gaming Collective kernel RPMs.
+# Fedora KWEEMIX repackaging of the Open Gaming Collective kernel RPMs.
 # The binaries and kernel-install scriptlets match OGC's upstream Fedora 45
 # build, but the package family is renamed so it never shares package names,
 # install-only slots, or file ownership with Fedora's stock kernel.
@@ -13,7 +13,7 @@
 Name:           kernel-ogc
 Version:        %{ogc_version}
 Release:        %{ogc_release}
-Summary:        OGC gaming kernel for Fedora KWE Remix
+Summary:        OGC gaming kernel for Fedora KWEEMIX
 License:        GPLv2
 URL:            https://github.com/OpenGamingCollective/kernel-packages
 Source0:        SOURCE-OFFER.txt
@@ -25,7 +25,7 @@ Requires:       kernel-ogc-modules = %{evr}
 
 %description
 The Linux kernel with Open Gaming Collective (OGC) patches, repackaged for
-Fedora KWE Remix under a separate kernel-ogc package family.
+Fedora KWEEMIX under a separate kernel-ogc package family.
 
 This package is the meta package. It installs the OGC kernel core and module
 packages. Fedora's stock kernel packages remain separate and can be installed
@@ -159,5 +159,5 @@ fi
 /lib/modules/%{kverstr}/source
 
 %changelog
-* Tue Dec 29 2026 Fedora KWE Remix <noreply@example.invalid> - 7.3.9-ogc2.1.fc45
+* Tue Dec 29 2026 Fedora KWEEMIX <noreply@example.invalid> - 7.3.9-ogc2.1.fc45
 - Repackage OGC Fedora 45 kernel binaries as the kernel-ogc family

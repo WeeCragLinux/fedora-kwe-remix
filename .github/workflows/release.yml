@@ -246,7 +246,7 @@ jobs:
           INCLUDE_KINETICWE: ${{ needs.check.outputs.include_kineticwe }}
         run: |
           cat > release-assets/release-notes.md <<EOF
-          # Fedora KWE Remix update $SEQUENCE
+          # Fedora KWEEMIX update $SEQUENCE
 
           Release tag: \`$TAG\`
           KineticWE update included: \`$INCLUDE_KINETICWE\`
@@ -256,7 +256,7 @@ jobs:
           - [ ] Review asset list and manifest package versions
           - [ ] Verify minisign signature:
             \`minisign -V -p packaging/remix-update.pub -m remix-update.json -x remix-update.json.minisig\`
-          - [ ] Optional VM test with \`sudo remixctl update\`
+          - [ ] Optional VM test with \`sudo kwe update\`
           - [ ] Publish this draft release to make it available to users
 
           ## Packages
@@ -309,6 +309,6 @@ jobs:
             --repo "$GITHUB_REPOSITORY" \
             --draft \
             --target "$GITHUB_SHA" \
-            --title "Fedora KWE Remix update $SEQUENCE" \
+            --title "Fedora KWEEMIX update $SEQUENCE" \
             --notes-file release-assets/release-notes.md \
             release-assets/assets/*

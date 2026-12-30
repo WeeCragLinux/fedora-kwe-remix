@@ -41,7 +41,7 @@ case "${1:-help}" in
         ;;
     help|-h|--help)
         cat <<'EOF'
-Fedora KWE Remix build wrapper (runs builds inside the devbox distrobox):
+Fedora KWEEMIX build wrapper (runs builds inside the devbox distrobox):
   ./build.sh setup      one-time devbox tooling + COPR repos
   ./build.sh fetch      fetch/verify Fedora Everything ISO + COPR RPMs + cosign
   ./build.sh rpms       build the remix RPMs and kernel-ogc RPMs

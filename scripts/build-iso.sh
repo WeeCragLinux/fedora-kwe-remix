@@ -1,5 +1,5 @@
 #!/bin/bash
-# Build the Fedora KWE Remix netinstall ISO inside the devbox distrobox.
+# Build the Fedora KWEEMIX netinstall ISO inside the devbox distrobox.
 # The host filesystem is only used for the shared project directory; no host
 # packages, repositories, boot files, or system configuration are modified.
 set -euo pipefail

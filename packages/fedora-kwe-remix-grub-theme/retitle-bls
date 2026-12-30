@@ -1,5 +1,5 @@
 #!/bin/bash
-# Rewrite Fedora BLS boot-entry titles into short Fedora KWE Remix labels.
+# Rewrite Fedora BLS boot-entry titles into short Fedora KWEEMIX labels.
 # Used by the kickstart %post and by the kernel-install plugin so newly
 # installed kernel-ogc and stock kernels keep matching menu labels.
 set -u
@@ -19,14 +19,14 @@ for entry in "$ENTRY_DIR"/*.conf; do
     case "$version" in
         *-ogc*)
             base="${version%%-ogc*}"
-            title="Fedora KWE Remix — OGC kernel $base"
+            title="Fedora KWEEMIX — OGC kernel $base"
             ;;
         0-rescue*)
-            title="Fedora KWE Remix — rescue"
+            title="Fedora KWEEMIX — rescue"
             ;;
         *)
             base="${version%%-*}"
-            title="Fedora KWE Remix — stock kernel $base"
+            title="Fedora KWEEMIX — stock kernel $base"
             ;;
     esac
 

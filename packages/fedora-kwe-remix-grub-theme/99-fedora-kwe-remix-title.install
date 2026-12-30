@@ -1,6 +1,6 @@
 #!/bin/sh
 # Kernel-install plugin: after 90-loaderentry.install creates a BLS entry,
-# rewrite its title to the short Fedora KWE Remix label. Lexicographically
+# rewrite its title to the short Fedora KWEEMIX label. Lexicographically
 # "99-" runs after Fedora's 90-loaderentry and 95-* plugins.
 [ "${1:-}" = "add" ] || exit 0
 if [ -n "${KERNEL_INSTALL_BOOT_ROOT:-}" ]; then

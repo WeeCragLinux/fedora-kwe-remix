@@ -1,6 +1,6 @@
 # KWE Welcome
 
-**First-login setup helper for Fedora KWE Remix.**
+**First-login setup helper for Fedora KWEEMIX.**
 
 KWE Welcome is a Noctalia Settings-style welcome app built to the WeeCrag GTK desktop
 application standard. It opens on a Welcome screen with a searchable sidebar
@@ -8,8 +8,8 @@ navigation and provides seven sections:
 
 - **Tweaks** — DNF `max_parallel_downloads` (1–20)
 - **Repositories** — enable RPM Fusion Free, RPM Fusion Nonfree, and Terra
-- **Update** — runs `remixctl update` with a live activity log
-- **Updating Guide** — explains normal DNF updating vs `remixctl update`,
+- **Update** — runs `kwe update` (the `remixctl` wrapper) with a live activity log
+- **Updating Guide** — explains normal DNF updating vs `kwe update` / `remixctl update`,
   version-locked remix packages, and the stock/OGC kernel split
 - **System Loadout** — installs `weecrag-system-loadout` on demand from the local remix repo (not preinstalled)
 - **First Browser** — select, install, and set a default browser from the
@@ -17,7 +17,7 @@ navigation and provides seven sections:
 - **Wallpapers** — clone/update TheBlackDon, LinuxGamerLife, and WeeCrag
   wallpaper repositories with git into `~/Pictures/Wallpapers/...`
 
-The current package release is **2.6.5-1**.
+The current package release is **2.6.7-1**.
 
 ## Naming
 
@@ -44,11 +44,12 @@ This is the LGL GTK application standard adapted to the WeeCrag naming scheme.
     `xdg-desktop-portal-kwe`
   - `kernel-ogc`, `kernel-ogc-core`, `kernel-ogc-modules`,
     `kernel-ogc-devel` (if installed)
-- `remixctl update` does everything normal DNF does for updating, updates
-  Flatpak apps when installed, and then applies a newer signed remix update
-  from GitHub Releases if the maintainer has published one.
+- `kwe update` (the `kwe` wrapper for `remixctl update`) does everything
+  normal DNF does for updating, updates Flatpak apps when installed, and then
+  applies a newer signed remix update from GitHub Releases if the maintainer
+  has published one. `kwe` forwards all arguments to `/usr/bin/remixctl`.
 - Stock Fedora kernel packages are not version-locked and update through both
-  DNF and `remixctl update`.
+  DNF and `kwe update`.
 - The signed update manifest is verified with minisign before any locked package
   is touched; draft releases are ignored until published.
 
@@ -114,16 +115,17 @@ desktop and metainfo files, and installs the hicolor icons.
 ## Test on a system before image integration
 
 ```bash
-sudo dnf reinstall ./weecrag-kwe-welcome-2.6.2-1.fc45.x86_64.rpm
+sudo dnf reinstall ./weecrag-kwe-welcome-2.6.7-1.fc45.x86_64.rpm
 weecrag-kwe-welcome --autostart
 ```
 
 To replay the first-run popup, delete
 `~/.config/weecrag-kwe-welcome/settings.ini`.
 
-On Fedora KWE Remix images with `remixctl` and the versionlock work installed,
-the Update section runs `remixctl update`. On an older test system it runs the
-installed `remixctl` version; the guidance text describes the next-ISO model.
+On Fedora KWEEMIX images with `remixctl`, `kwe`, and the versionlock work
+installed, the Update section runs `kwe update` (which forwards to
+`remixctl update`). On an older test system it runs the installed `remixctl`
+version; the guidance text describes the next-ISO model.
 
 ## Standards compliance and deviations
 
@@ -148,9 +150,10 @@ Implemented per `gtk-desktop-application-standard.md`:
 
 Documented deviations / deferred pieces:
 
-- The app is built and released from the root Fedora KWE Remix repo and its
+- The app is built and released from the root Fedora KWEEMIX repo and its
   GitHub Actions workflows; it does not have a separate GitHub repo/COPR.
 - About uses WeeCrag as author and the WeeCragLinux remix repository as project
   page; it omits LGL YouTube/Ko-fi support links because this is a WeeCrag app.
 - Signed GitHub Releases update support and versionlock tooling are delivered
-  by the root remix repo; the Update section calls `remixctl update`.
+  by the root remix repo; the Update section runs `kwe update` (the `kwe`
+  wrapper for `remixctl update`).

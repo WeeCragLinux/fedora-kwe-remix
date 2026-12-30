@@ -205,6 +205,7 @@
         </ul>
       </description>
     </release>
+    <release version="1.0.7" date="2026-12-30"><description><p>Rebrand to Fedora KWEEMIX.</p></description></release>
     <release version="1.0.6" date="2026-12-29">
       <description><p>Install Punktfunk from its official Flatpak remote.</p></description>
     </release>

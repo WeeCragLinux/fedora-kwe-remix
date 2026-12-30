@@ -1,7 +1,7 @@
 Name:           fedora-kwe-remix-desktop
 Version:        45
-Release:        3%{?dist}
-Summary:        KineticWE desktop defaults for Fedora KWE Remix
+Release:        10%{?dist}
+Summary:        KineticWE desktop defaults for Fedora KWEEMIX
 License:        MIT
 URL:            https://github.com/fedora-kwe-remix/fedora-kwe-remix
 Source0:        greeter-setup
@@ -19,7 +19,7 @@ Requires:       policycoreutils
 Requires:       shadow-utils
 
 %description
-Configures the minimal KineticWE desktop installed by Fedora KWE Remix.
+Configures the minimal KineticWE desktop installed by Fedora KWEEMIX.
 
 The package owns the one-time, non-interactive setup that the upstream
 kineticwe-greeter package normally asks the user to run manually:
@@ -59,11 +59,17 @@ fi
 %{_sysconfdir}/skel/.config/fish/functions/fish_greeting.fish
 
 %changelog
-* Tue Dec 29 2026 Fedora KWE Remix <noreply@example.invalid> - 45-3
+* Wed Dec 30 2026 Fedora KWEEMIX <noreply@example.invalid> - 45-10
+- Rebrand to Fedora KWEEMIX and align with the 45-10 remix package set
+
+* Wed Dec 30 2026 Fedora KWEEMIX <noreply@example.invalid> - 45-6
+- Align package release with the 45-6 remix package set
+
+* Tue Dec 29 2026 Fedora KWEEMIX <noreply@example.invalid> - 45-3
 - Ship default fastfetch config and bash/fish startup hooks in /etc/skel
 
-* Tue Dec 29 2026 Fedora KWE Remix <noreply@example.invalid> - 45-2
+* Tue Dec 29 2026 Fedora KWEEMIX <noreply@example.invalid> - 45-2
 - Stop requiring lgl-system-loadout; KWE Welcome installs it on demand
 
-* Tue Dec 29 2026 Fedora KWE Remix <noreply@example.invalid> - 45-1
+* Tue Dec 29 2026 Fedora KWEEMIX <noreply@example.invalid> - 45-1
 - Configure KineticWE's greeter and minimal desktop defaults non-interactively

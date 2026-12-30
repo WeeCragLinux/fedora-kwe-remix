@@ -1,5 +1,5 @@
 #!/bin/bash
-# Rebuild the Fedora KWE Remix RPMs. Must run inside the devbox distrobox.
+# Rebuild the Fedora KWEEMIX RPMs. Must run inside the devbox distrobox.
 set -euo pipefail
 
 if [ ! -e /run/.containerenv ] || [ ! -e /etc/fedora-kwe-remix-devbox ]; then
@@ -49,6 +49,7 @@ copy_kernel() {
     cp "$ROOT/src/remixctl/remixctl" \
        "$pkg/ensure-ogc-default" \
        "$pkg/fedora-kwe-remix-kernel-default.service" \
+       "$pkg/kwe" \
        "$ROOT/packaging/remix-update.pub" \
        "$TOP/SOURCES/"
     cp "$pkg/fedora-kwe-remix-kernel.spec" "$TOP/SPECS/"

@@ -2,7 +2,7 @@
 
 ## Feature Description
 
-KWE Welcome is a first-login user-facing desktop app for Fedora KWE Remix. It
+KWE Welcome is a first-login user-facing desktop app for Fedora KWEEMIX. It
 opens on a Welcome screen and provides five basic areas:
 
 - **Tweaks** — DNF `max_parallel_downloads` (1–20).

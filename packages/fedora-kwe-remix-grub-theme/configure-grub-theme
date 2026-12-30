@@ -1,5 +1,5 @@
 #!/bin/bash
-# Idempotently point Fedora's GRUB config at the Fedora KWE Remix theme.
+# Idempotently point Fedora's GRUB config at the Fedora KWEEMIX theme.
 # Usage: configure-grub-theme [install|uninstall]
 set -u
 

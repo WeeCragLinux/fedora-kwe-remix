@@ -1,7 +1,7 @@
 Name:           weecrag-kwe-welcome
-Version:        2.6.5
+Version:        2.6.7
 Release:        1%{?dist}
-Summary:        First-login welcome helper for Fedora KWE Remix
+Summary:        First-login welcome helper for Fedora KWEEMIX
 
 License:        MIT
 URL:            https://github.com/weecrag/fedora-kwe-remix
@@ -30,10 +30,10 @@ Requires:       git
 Recommends:     flatpak
 
 %description
-KWE Welcome is a first-login welcome helper for Fedora KWE Remix. It provides
+KWE Welcome is a first-login welcome helper for Fedora KWEEMIX. It provides
 a Noctalia-style sidebar with DNF parallel download tweaks, enabling optional
-repositories (RPM Fusion Free, RPM Fusion Nonfree, Terra), running remixctl
-update, reading an update guide, installing LGL System Loadout on demand,
+repositories (RPM Fusion Free, RPM Fusion Nonfree, Terra), running kwe update
+(the remixctl wrapper), reading an update guide, installing KWE System Loadout on demand,
 choosing a first browser from the list synced from LGL System Loadout, and
 cloning wallpaper collections with git. Changes happen only after the user
 confirms and authenticates where required.
@@ -68,6 +68,13 @@ appstreamcli validate --no-net %{buildroot}%{_datadir}/metainfo/com.weecrag.kwe-
 %{_datadir}/icons/hicolor/scalable/actions/wc-*-symbolic.svg
 
 %changelog
+* Wed Dec 30 2026 WeeCrag - 2.6.7-1
+- Rebrand user-facing name to Fedora KWEEMIX
+
+* Wed Dec 30 2026 WeeCrag - 2.6.6-1
+- Update the Update tab, Updating Guide, help docs, and activity log to
+  document the kwe wrapper for remixctl (kwe update/status/lock)
+
 * Tue Dec 29 2026 WeeCrag - 2.6.5-1
 - Update About credits and wording, including the C++20/GTK 4/gtkmm/libadwaita stack
 

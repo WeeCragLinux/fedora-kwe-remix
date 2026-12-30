@@ -1,4 +1,4 @@
-# Fedora KWE Remix defaults for new Noctalia users.
+# Fedora KWEEMIX defaults for new Noctalia users.
 # Noctalia reads declarative drop-ins from ~/.config/noctalia/*.toml and a
 # later choice made in the wallpaper picker is written to settings.toml, which
 # takes precedence over this default.

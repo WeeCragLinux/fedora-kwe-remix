@@ -34,9 +34,10 @@ class ReleaseHelpersTest(unittest.TestCase):
 
     def test_next_sequence_uses_tags_and_titles_including_drafts(self):
         releases = [
-            {"tag_name": "update-45-4", "name": "Fedora KWE Remix update 4"},
+            {"tag_name": "update-45-4", "name": "Fedora KWEEMIX update 4"},
             {"tag_name": "update-45-9", "name": "custom tag", "draft": True},
-            {"tag_name": "custom", "name": "Fedora KWE Remix update 6"},
+            {"tag_name": "custom", "name": "Fedora KWEEMIX update 6"},
+            {"tag_name": "old-custom", "name": "Fedora KWE Remix update 8"},
             {"tag_name": "something-else", "name": "other"},
         ]
         self.assertEqual(self.sequence.next_sequence(releases), 10)

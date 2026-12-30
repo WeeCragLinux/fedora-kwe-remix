@@ -393,7 +393,7 @@ void Window::build_sidebar() {
            "repositories rpm fusion nonfree terra enable third party",
            &m_nav_setup_label);
   add_item(Page::Update, "Update", "wc-update-symbolic",
-           "system remixctl upgrade dnf flatpak", &m_nav_setup_label);
+           "system kwe remixctl update upgrade dnf flatpak", &m_nav_setup_label);
   add_item(Page::Guide, "Updating Guide", "wc-guide-symbolic",
            "guide help documentation versionlock kernel", &m_nav_setup_label);
 
@@ -552,11 +552,11 @@ void Window::build_welcome_page() {
 
   auto* hero = Gtk::make_managed<Gtk::Box>(Gtk::Orientation::VERTICAL, 6);
   hero->add_css_class("wc-card");
-  auto* overline = Gtk::make_managed<Gtk::Label>("FEDORA KWE REMIX");
+  auto* overline = Gtk::make_managed<Gtk::Label>("FEDORA KWEEMIX");
   overline->add_css_class("wc-overline");
   overline->set_halign(Gtk::Align::START);
   hero->append(*overline);
-  auto* title = Gtk::make_managed<Gtk::Label>("Welcome to Fedora KWE Remix");
+  auto* title = Gtk::make_managed<Gtk::Label>("Welcome to Fedora KWEEMIX");
   title->add_css_class("wc-welcome-title");
   title->set_halign(Gtk::Align::START);
   title->set_wrap(true);
@@ -587,7 +587,7 @@ void Window::build_welcome_page() {
   kernel_chip->set_text(is_ogc ? "OGC KERNEL" : "STOCK KERNEL");
   kernel_chip->set_tooltip_text(kernel_release);
   chips->append(*kernel_chip);
-  auto* remix_chip = Gtk::make_managed<Gtk::Label>("FEDORA KWE REMIX");
+  auto* remix_chip = Gtk::make_managed<Gtk::Label>("FEDORA KWEEMIX");
   remix_chip->add_css_class("wc-chip");
   chips->append(*remix_chip);
   hero->append(*chips);
@@ -873,9 +873,10 @@ void Window::build_update_page() {
   title->set_halign(Gtk::Align::START);
   card->append(*title);
   auto* body = Gtk::make_managed<Gtk::Label>(
-      "Run System Update executes sudo remixctl update: normal DNF package and "
-      "app updates, Flatpak updates when Flatpak is installed, and any remix "
-      "update published by the remix maintainer on top.\n\n"
+      "Run System Update executes sudo kwe update (the kwe wrapper for "
+      "remixctl update): normal DNF package and app updates, Flatpak updates "
+      "when Flatpak is installed, and any remix update published by the remix "
+      "maintainer on top.\n\n"
       "Remix-managed packages stay version-locked until a remix update is "
       "published. Stock Fedora kernel packages and user-installed apps update "
       "normally through DNF. No update daemon runs in the background.");
@@ -901,8 +902,9 @@ void Window::build_update_page() {
   auto* note_body = Gtk::make_managed<Gtk::Label>(
       "Normal dnf upgrade updates Fedora packages, the stock fallback kernel, "
       "and apps you installed (LGL, browsers, Steam, etc.) but never moves "
-      "version-locked remix packages. remixctl update does everything normal "
-      "DNF does for updating, plus your published remix update on top.");
+      "version-locked remix packages. kwe update (the short form of remixctl "
+      "update) does everything normal DNF does for updating, plus your "
+      "published remix update on top.");
   note_body->add_css_class("muted");
   note_body->set_halign(Gtk::Align::START);
   note_body->set_wrap(true);
@@ -944,17 +946,21 @@ void Window::build_guide_page() {
                  "installed such as LGL System Loadout, browsers, and Steam. It "
                  "skips version-locked remix packages, so normal DNF never moves "
                  "KineticWE or the OGC kernel.");
-  add_guide_card(*page, "remixctl update",
-                 "remixctl update does everything normal DNF does for updating, "
+  add_guide_card(*page, "kwe update",
+                 "kwe update does everything normal DNF does for updating, "
                  "updates Flatpak apps when Flatpak is installed, and then "
                  "applies a remix update on top if the remix maintainer has "
-                 "published one.\n\nRun it from the Update tab or with:\n"
-                 "sudo remixctl update");
+                 "published one.\n\n"
+                 "kwe is installed by fedora-kwe-remix-kernel and forwards all "
+                 "arguments to /usr/bin/remixctl, so kwe update is the same as "
+                 "remixctl update. Run it from the Update tab or with:\n"
+                 "sudo kwe update\n\n"
+                 "Related commands:\nsudo kwe status\nsudo kwe lock");
   add_guide_card(*page, "Version-locked remix packages",
                  "These packages are pinned to the remix-tested versions and "
-                 "can only be moved by remixctl update after a newer remix "
-                 "update is published:\n\n"
-                 "Fedora KWE Remix packages: fedora-kwe-remix-release, "
+                 "can only be moved by kwe update (or remixctl update) after a "
+                 "newer remix update is published:\n\n"
+                 "Fedora KWEEMIX packages: fedora-kwe-remix-release, "
                  "fedora-kwe-remix-wallpapers, fedora-kwe-remix-desktop, "
                  "fedora-kwe-remix-kernel, fedora-kwe-remix-grub-theme, "
                  "weecrag-kwe-welcome\n"
@@ -966,27 +972,28 @@ void Window::build_guide_page() {
   add_guide_card(*page, "How remix updates work",
                  "Only a newer signed remix update published by the maintainer "
                  "on GitHub Releases can change the locked packages, and only "
-                 "when remixctl update runs. Upstream KineticWE COPR builds do "
-                 "not move them automatically.\n\nremixctl update verifies the "
-                 "manifest signature with minisign, checks every RPM hash and "
-                 "metadata, installs the verified packages, re-applies version "
-                 "locks, and records the applied update. Draft releases are not "
-                 "visible until the maintainer publishes them.");
+                 "when kwe update runs. Upstream KineticWE COPR builds do not "
+                 "move them automatically.\n\nkwe update (through remixctl "
+                 "update) verifies the manifest signature with minisign, checks "
+                 "every RPM hash and metadata, installs the verified packages, "
+                 "re-applies version locks, and records the applied update. "
+                 "Draft releases are not visible until the maintainer publishes "
+                 "them.");
   add_guide_card(*page, "Stock kernel and OGC kernel",
                  "Stock Fedora kernel packages update normally through DNF and "
-                 "through remixctl update. kernel-ogc is a separate package "
-                 "family and stays the default GRUB entry through the remix boot "
-                 "guard. remixctl update never downloads the OGC kernel from an "
-                 "OCI artifact.\n\nReboot after kernel, driver, or system "
-                 "library updates.");
+                 "through kwe update. kernel-ogc is a separate package family "
+                 "and stays the default GRUB entry through the remix boot "
+                 "guard. kwe update never downloads the OGC kernel from an OCI "
+                 "artifact.\n\nReboot after kernel, driver, or system library "
+                 "updates.");
   add_guide_card(*page, "Other details",
                  "There is no update daemon or automatic background update "
                  "timer. Flatpak updates are skipped when Flatpak is not "
                  "installed. LGL and browsers that you install are normal user "
                  "apps and update through DNF or Flatpak, including through "
-                 "remixctl update.\n\nUse sudo remixctl status to see the "
-                 "running/default kernel, package families, update source, "
-                 "public key, and applied remix update.");
+                 "kwe update.\n\nUse sudo kwe status (or sudo remixctl status) "
+                 "to see the running/default kernel, package families, update "
+                 "source, public key, and applied remix update.");
 
   m_stack.add(*page, "guide");
 }
@@ -1018,7 +1025,7 @@ void Window::build_lgl_page() {
   title->add_css_class("row-title");
   title->set_halign(Gtk::Align::START);
   auto* desc = Gtk::make_managed<Gtk::Label>(
-      "The full app installer and setup wizard for Fedora KWE Remix. "
+      "The full app installer and setup wizard for Fedora KWEEMIX. "
       "Installable on demand from the local remix repository.");
   desc->add_css_class("muted");
   desc->set_halign(Gtk::Align::START);
@@ -1046,7 +1053,7 @@ void Window::build_lgl_page() {
   info_label->set_halign(Gtk::Align::START);
   info->append(*info_label);
   auto* info_body = Gtk::make_managed<Gtk::Label>(
-      "Install KWE System Loadout from the local Fedora KWE Remix repository "
+      "Install KWE System Loadout from the local Fedora KWEEMIX repository "
       "with the button above. It is a remix-managed application, so its "
       "updates follow the published remix update model.");
   info_body->add_css_class("muted");
@@ -1410,7 +1417,7 @@ void Window::update_primary_action() {
     case Page::Update:
       m_primary_button.set_visible(true);
       m_primary_button.set_label("Run Update");
-      m_primary_button.set_tooltip_text("Run remixctl update");
+      m_primary_button.set_tooltip_text("Run kwe update");
       m_primary_button.set_sensitive(!m_busy);
       break;
     case Page::Lgl:
@@ -1502,11 +1509,11 @@ void Window::confirm_tweaks() {
 
 void Window::confirm_update() {
   const std::string detail =
-      "remixctl update will run normal DNF package and app updates, Flatpak "
-      "updates when Flatpak is installed, and apply any published remix update "
-      "on top.\n\nRemix-managed packages stay version-locked unless a remix "
-      "update has been published.\n\nYou will be asked for administrator "
-      "authentication.";
+      "kwe update (the short form of remixctl update) will run normal DNF "
+      "package and app updates, Flatpak updates when Flatpak is installed, and "
+      "apply any published remix update on top.\n\nRemix-managed packages stay "
+      "version-locked unless a remix update has been published.\n\nYou will be "
+      "asked for administrator authentication.";
   show_confirm(*this, "Run system update?", detail, "Run Update",
                [this] { start_helper(PendingAction::Update); });
 }
@@ -1524,7 +1531,7 @@ void Window::confirm_repository(const RepositoryEntry& repo) {
 
 void Window::install_lgl() {
   const std::string detail =
-      "DNF will install weecrag-system-loadout from the local Fedora KWE Remix "
+      "DNF will install weecrag-system-loadout from the local Fedora KWEEMIX "
       "repository.\n\nYou will be asked for administrator authentication.";
   show_confirm(*this, "Install KWE System Loadout?", detail, "Install", [this] {
     start_helper(PendingAction::Lgl);
@@ -1693,7 +1700,7 @@ void Window::start_helper(PendingAction action, int downloads,
       append_log("Starting privileged helper for DNF download setting…");
       break;
     case PendingAction::Update:
-      set_activity_status("Running remixctl update…");
+      set_activity_status("Running kwe update…");
       append_log("Starting privileged helper for system update…");
       break;
     case PendingAction::Lgl:
@@ -2496,7 +2503,7 @@ void Window::show_about() {
     m_about->set_program_name("KWE Welcome");
     m_about->set_version(WEECRAG_KWE_WELCOME_VERSION);
     m_about->set_comments(
-        "A first-login welcome helper for Fedora KWE Remix with DNF download "
+        "A first-login welcome helper for Fedora KWEEMIX with DNF download "
         "tuning, update guidance, KWE System Loadout installation, and first "
         "browser selection.\n\nBuilt with C++20, GTK 4 (gtkmm 4), and "
         "libadwaita.");

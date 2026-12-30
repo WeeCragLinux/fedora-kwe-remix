@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""remixctl - small maintenance helper for Fedora KWE Remix.
+"""remixctl - small maintenance helper for Fedora KWEEMIX.
 
-Remix-managed packages (Fedora KWE Remix packages, KineticWE, and kernel-ogc*)
+Remix-managed packages (Fedora KWEEMIX packages, KineticWE, and kernel-ogc*)
 are version-locked so ordinary DNF upgrades cannot move them. Only
 'remixctl update' applies a published remix update after normal DNF and
 Flatpak updates. Stock Fedora kernel packages are not locked.
@@ -31,7 +31,7 @@ import urllib.request
 from datetime import datetime, timezone
 from pathlib import Path
 
-VERSION = "45-5"
+VERSION = "45-10"
 VERSIONLOCK_PATH = Path("/etc/dnf/versionlock.toml")
 UPDATE_SOURCE_URL = (
     "https://github.com/WeeCragLinux/fedora-kwe-remix/"
@@ -250,7 +250,7 @@ def apply_versionlocks() -> list[tuple[str, str]]:
     locked_entries = [
         {
             "name": name,
-            "comment": "Fedora KWE Remix version lock",
+            "comment": "Fedora KWEEMIX version lock",
             "conditions": [
                 {"key": "evr", "comparator": "=", "value": evr}
             ],
@@ -750,7 +750,7 @@ def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="remixctl",
         description=(
-            "Fedora KWE Remix maintenance helper. Remix-managed packages are "
+            "Fedora KWEEMIX maintenance helper. Remix-managed packages are "
             "version-locked and only move through remixctl update; stock "
             "kernels and user apps update normally with DNF."
         ),

@@ -1,13 +1,14 @@
 Name:           fedora-kwe-remix-kernel
 Version:        45
-Release:        5%{?dist}
-Summary:        Boot defaults, version locks, and maintenance helper for Fedora KWE Remix
+Release:        10%{?dist}
+Summary:        Boot defaults, version locks, and maintenance helper for Fedora KWEEMIX
 License:        MIT
 URL:            https://github.com/fedora-kwe-remix/fedora-kwe-remix
 Source0:        remixctl
 Source1:        ensure-ogc-default
 Source2:        fedora-kwe-remix-kernel-default.service
 Source3:        remix-update.pub
+Source4:        kwe
 BuildArch:      noarch
 
 Requires:       dnf5
@@ -18,14 +19,14 @@ Requires:       minisign
 Requires:       python3
 
 %description
-Installs remixctl, version lock handling, and the boot-default guard for
-Fedora KWE Remix.
+Installs remixctl, the kwe short wrapper, version lock handling, and the
+boot-default guard for Fedora KWEEMIX.
 
 The OGC kernel is packaged as the install-only kernel-ogc family by
 fedora-kwe-remix-ogc-kernel. It is separate from Fedora's stock kernel
 packages, so both kernels can be updated independently.
 
-Remix-managed packages (Fedora KWE Remix packages, KineticWE, and kernel-ogc*)
+Remix-managed packages (Fedora KWEEMIX packages, KineticWE, and kernel-ogc*)
 are version-locked. remixctl update runs an ordinary DNF upgrade plus a
 Flatpak update, then applies a published remix update if one exists. Stock
 Fedora kernel packages update normally through DNF. A boot-time helper keeps
@@ -39,6 +40,7 @@ the newest installed OGC kernel as the default GRUB entry.
 
 %install
 install -Dpm0755 %{SOURCE0} %{buildroot}%{_bindir}/remixctl
+install -Dpm0755 %{SOURCE4} %{buildroot}%{_bindir}/kwe
 install -Dpm0755 %{SOURCE1} %{buildroot}%{_libexecdir}/fedora-kwe-remix/ensure-ogc-default
 install -Dpm0644 %{SOURCE2} %{buildroot}%{_unitdir}/fedora-kwe-remix-kernel-default.service
 install -Dpm0644 %{SOURCE3} %{buildroot}%{_datadir}/fedora-kwe-remix/remix-update.pub
@@ -50,29 +52,36 @@ ln -s ../fedora-kwe-remix-kernel-default.service \
 
 %files
 %{_bindir}/remixctl
+%{_bindir}/kwe
 %{_libexecdir}/fedora-kwe-remix/ensure-ogc-default
 %{_unitdir}/fedora-kwe-remix-kernel-default.service
 %{_unitdir}/multi-user.target.wants/fedora-kwe-remix-kernel-default.service
 %{_datadir}/fedora-kwe-remix/remix-update.pub
 
 %changelog
-* Tue Dec 29 2026 Fedora KWE Remix <noreply@example.invalid> - 45-5
+* Wed Dec 30 2026 Fedora KWEEMIX <noreply@example.invalid> - 45-10
+- Rebrand helper output to Fedora KWEEMIX and bump remixctl to 45-10
+
+* Wed Dec 30 2026 Fedora KWEEMIX <noreply@example.invalid> - 45-6
+- Add the kwe short wrapper for remixctl
+
+* Tue Dec 29 2026 Fedora KWEEMIX <noreply@example.invalid> - 45-5
 - Ship remix update public key and minisign verification dependency
 - remixctl update verifies and applies signed remix update manifests
 
-* Tue Dec 29 2026 Fedora KWE Remix <noreply@example.invalid> - 45-4
+* Tue Dec 29 2026 Fedora KWEEMIX <noreply@example.invalid> - 45-4
 - Version-lock weecrag-system-loadout alongside KWE Welcome and remix packages
 
-* Tue Dec 29 2026 Fedora KWE Remix <noreply@example.invalid> - 45-3
+* Tue Dec 29 2026 Fedora KWEEMIX <noreply@example.invalid> - 45-3
 - Version-lock remix-managed packages (remix packages, KineticWE, kernel-ogc*) while leaving stock kernel unlocked
 - Add 'remixctl lock' and lock enforcement before 'remixctl update'
 - Report locked remix packages and unconfigured remix update source in status/update
 - Require dnf5-plugins for versionlock enforcement
 
-* Tue Dec 29 2026 Fedora KWE Remix <noreply@example.invalid> - 45-2
+* Tue Dec 29 2026 Fedora KWEEMIX <noreply@example.invalid> - 45-2
 - Stop downloading OGC from an OCI artifact; use the separate kernel-ogc package family
 - remixctl update is now DNF + Flatpak only and never touches kernel packages itself
 - Remove the first-boot OGC installer service
 
-* Tue Dec 29 2026 Fedora KWE Remix <noreply@example.invalid> - 45-1
+* Tue Dec 29 2026 Fedora KWEEMIX <noreply@example.invalid> - 45-1
 - Add remixctl, OGC OCI fetch/verify/install, and boot-default helpers

@@ -261,12 +261,12 @@ bool write_dnf_setting(int value) {
 }
 
 bool update_system() {
-  emit_step("update-system", "running", "running remixctl update");
+  emit_step("update-system", "running", "running kwe update (remixctl update)");
   if (!executable_exists(kRemixctlPath)) {
     emit_step("update-system", "failed", "remixctl is not installed");
     return false;
   }
-  emit_log("$ remixctl update");
+  emit_log("$ kwe update (via /usr/bin/remixctl update)");
   const CommandResult result = run_command({kRemixctlPath, "update"}, 3600);
   emit_command_output(result);
   if (result.success) {
@@ -293,7 +293,7 @@ bool install_lgl() {
   emit_command_output(result);
   if (result.success) {
     if (executable_exists(kRemixctlPath)) {
-      emit_log("$ remixctl lock");
+      emit_log("$ kwe lock (via /usr/bin/remixctl lock)");
       const CommandResult lock = run_command({kRemixctlPath, "lock"}, 120);
       emit_command_output(lock);
     }

@@ -1,0 +1,3 @@
+#!/bin/sh
+# kwe - short wrapper for remixctl
+exec /usr/bin/remixctl "$@"

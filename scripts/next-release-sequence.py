@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
-"""Print the next Fedora KWE Remix update sequence number.
+"""Print the next Fedora KWEEMIX update sequence number.
 
 The sequence is derived from every GitHub Release (including drafts) whose tag
 matches update-45-<number> or whose title matches the release workflow's
-"Fedora KWE Remix update <number>" pattern. API failures are fatal: silently
+"Fedora KWEEMIX update <number>" (or legacy "Fedora KWE Remix update
+<number>") pattern. API failures are fatal: silently
 falling back to sequence 1 could create a release older than clients already
 have applied.
 """
@@ -20,7 +21,7 @@ import urllib.request
 from typing import Any
 
 TAG_PATTERN = re.compile(r"update-45-(\d+)")
-TITLE_PATTERN = re.compile(r"Fedora KWE Remix update (\d+)")
+TITLE_PATTERN = re.compile(r"Fedora (?:KWE Remix|KWEEMIX) update (\d+)")
 
 
 def fetch_releases(repo: str, token: str, api_url: str) -> list[dict[str, Any]]:

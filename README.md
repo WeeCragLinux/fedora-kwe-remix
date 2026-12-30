@@ -1,6 +1,6 @@
-# Fedora KWE Remix
+# Fedora KWEEMIX
 
-A minimal, reproducible **Fedora 45 Remix** built around:
+A minimal, reproducible **Fedora 45 KWEEMIX** built around:
 
 - **KineticWE** (`theblackdon/kwee` COPR) as the Wayland desktop and greeter
 - the **OGC kernel** packaged as the separate `kernel-ogc*` family
@@ -13,8 +13,10 @@ A minimal, reproducible **Fedora 45 Remix** built around:
   the persistent local remix repository
 - **git and fastfetch preinstalled**: git for wallpaper clones, fastfetch with
   the remix default config shown on interactive terminal launch (bash/fish)
-- a custom **GRUB theme** adapted from Elegant GRUB2 Themes, matching the
-  remix wallpaper, using a dithered lossless PNG background and 32-bit modes
+- a clean custom **GRUB theme** adapted from the Modern Design Theme Set
+  (vinceliuice, via the Gorgeous-GRUB Modern preview), with folded slate and
+  warm rose ribbons, a centered boot menu, a rounded dark selection pill,
+  minimal markers, and compact key hints
 
 The remix intentionally ships **only the desktop environment and remix glue**.
 Steam, Helium, Discord, ProtonPlus, Lutris, Heroic, MangoHud, OBS, browsers,
@@ -63,9 +65,9 @@ included in the ISO.
     - `kineticwe`, `kineticwe-noctalia`, `xdg-desktop-portal-kwe`,
       `kineticwe-greeter` (installed and version-locked)
   - `minisign` (runtime verifier for signed remix updates)
-- `fedora-kwe-remix-kernel` installs `remixctl`, the boot-default guard, and
-  the minisign public key at
-  `/usr/share/fedora-kwe-remix/remix-update.pub`.
+- `fedora-kwe-remix-kernel` installs `remixctl`, the `kwe` short wrapper
+  (`sudo kwe update` = `sudo remixctl update`), the boot-default guard, and
+  the minisign public key at `/usr/share/fedora-kwe-remix/remix-update.pub`.
 - `kickstart/fedora-kwe-remix.ks`, which installs:
   - `@core`
   - stock Fedora `kernel` (fallback, not version-locked)
@@ -108,35 +110,41 @@ OGC packages, with the package family renamed and the shared
 
 ## GRUB theme
 
-`fedora-kwe-remix-grub-theme` installs a 2560x1440 GRUB theme adapted from
-[Elegant GRUB2 Themes](https://github.com/vinceliuice/Elegant-grub2-themes)
-(vinceliuice), Float / right / dark variant:
+`fedora-kwe-remix-grub-theme` installs a 2560x1440 GRUB theme adapted from the
+[Modern Design Theme Set](https://github.com/vinceliuice/grub2-themes)
+(vinceliuice, GPL-3.0), using the Modern preview in
+[Jacksaur/Gorgeous-GRUB](https://github.com/Jacksaur/Gorgeous-GRUB) as the
+visual reference:
 
-- deep navy left panel, clean rounded wallpaper card on the right;
+- flat moonlit-slate background with folded slate, silver, and warm rose
+  ribbons sampled from the remix wallpaper palette (the background artwork does
+  not embed the wallpaper photo);
+- centered boot menu over the clean right side, with a rounded dark slate
+  selection pill, soft light-gray entries and bold warm-white selected text;
+- minimal monochrome four-point markers instead of distro icons, a compact
+  `FEDORA KWEEMIX` / `FEDORA 45 · GRUB BOOT MENU` brand overline, static
+  key-hint keycaps, and a centered countdown label;
 - lossless dithered `background.png` to avoid gradient banding;
-- champagne-gold selection pill, Noto Sans fonts, static footer hints and a
-  countdown label;
 - themed GRUB configuration via `/etc/default/grub` (`GRUB_THEME` and
   `GRUB_GFXMODE="2560x1440x32,1920x1080x32,1280x800x32,2560x1440,1920x1080,1280x800,auto"`);
 - a BLS title helper (`/usr/libexec/fedora-kwe-remix/retitle-bls`) and
   kernel-install plugin (`/etc/kernel/install.d/99-fedora-kwe-remix-title.install`)
-  that keep menu labels short, e.g. `Fedora KWE Remix — OGC kernel 7.3.9`,
-  `Fedora KWE Remix — stock kernel 7.3.11`, and `Fedora KWE Remix — rescue`;
+  that keep menu labels short, e.g. `Fedora KWEEMIX — OGC kernel 7.3.9`,
+  `Fedora KWEEMIX — stock kernel 7.3.11`, and `Fedora KWEEMIX — rescue`;
 - `/usr/libexec/fedora-kwe-remix/configure-grub-theme`, used by package
   scriptlets and the kickstart `%post`.
 
-The theme is based on Elegant GRUB2 Themes and is distributed under
-GPL-3.0-only; Noto Sans is Apache-2.0. Attribution and license texts are
-installed in `/usr/share/licenses/fedora-kwe-remix-grub-theme/`. The background
-is generated from the remix wallpaper and inherits its redistribution terms.
+The theme is based on the Modern Design Theme Set (`vinceliuice/grub2-themes`)
+and is distributed under GPL-3.0-only; Noto Sans is Apache-2.0. Attribution and
+license texts are installed in `/usr/share/licenses/fedora-kwe-remix-grub-theme/`.
 
 The layout is tuned for 2560x1440 (and 4K displays through the 2560x1440 mode
 preference) and also fits full kernel labels and all four menu entries at
-1920x1080 with smaller Noto Sans entry fonts and a compact selection pill.
+1920x1080.
 
 The theme's static assets are checked in under
 `packages/fedora-kwe-remix-grub-theme/theme/`; maintainers can regenerate them
-from the wallpaper inside devbox with:
+inside devbox with:
 
 ```bash
 distrobox enter devbox -- python3 scripts/build-grub-theme-assets.py
@@ -150,10 +158,10 @@ opens on a Welcome landing screen with seven sections:
 
 - **Tweaks** — DNF `max_parallel_downloads` (1–20)
 - **Repositories** — enable RPM Fusion Free, RPM Fusion Nonfree, and Terra
-- **Update** — runs `remixctl update` through the privileged helper with a
-  confirmation dialog and activity log
-- **Updating Guide** — explains normal DNF updating, `remixctl update`,
-  version-locked remix packages, and the stock/OGC kernel split
+- **Update** — runs `kwe update` (`remixctl update` wrapper) through the
+  privileged helper with a confirmation dialog and activity log
+- **Updating Guide** — explains normal DNF updating, `kwe update` /
+  `remixctl update`, version-locked remix packages, and the stock/OGC kernel split
 - **System Loadout** — installs `weecrag-system-loadout` on demand from the
   local remix DNF repository (and version-locks it), or opens it when installed
 - **First Browser** — 10 browser choices synced from LGL System Loadout
@@ -261,11 +269,16 @@ section remains independent so a browser can be installed without loadout.
 ```bash
 sudo dnf upgrade --refresh     # Fedora, stock kernel, LGL, browsers, user RPM apps
 flatpak update                 # installed Flatpak apps
-sudo remixctl update           # everything normal DNF does + Flatpak + signed remix updates
-sudo remixctl status           # running/default kernel, packages, locks, update source/key/state
-sudo remixctl lock             # reapply version locks (normally done by install %post)
-# KWE Welcome's Update section calls the same 'remixctl update' command
+sudo kwe update                # short form of: sudo remixctl update
+sudo kwe status                # short form of: remixctl status
+sudo kwe lock                  # short form of: sudo remixctl lock
+# KWE Welcome's Update section calls the same 'kwe update' / 'remixctl update' command
 ```
+
+`kwe` is a small wrapper installed by `fedora-kwe-remix-kernel` at
+`/usr/bin/kwe`. It forwards every argument to `/usr/bin/remixctl`, so
+`sudo kwe update` runs `sudo remixctl update`, `kwe status` runs
+`remixctl status`, and so on. `remixctl` remains the full command name.
 
 ### Version-locked remix packages
 
@@ -305,9 +318,9 @@ when explicitly published in a signed remix manifest.
 - If no manifest is published yet (HTTP 404), it reports that no published remix
   update is available and changes no locked packages. Signature or manifest
   failures fail closed and leave locks/packages unchanged.
-- No update daemon exists; users run `sudo remixctl update` or use KWE Welcome →
-  Update. Draft GitHub Releases are not visible to `remixctl`; a maintainer must
-  publish each draft release.
+- No update daemon exists; users run `sudo kwe update` (`sudo remixctl update`)
+  or use KWE Welcome → Update. Draft GitHub Releases are not visible to
+  `remixctl`; a maintainer must publish each draft release.
 - `remixctl update` does **not** download the OGC kernel from an OCI artifact.
   OCI verification happens only in the build pipeline. There is no first-boot
   OGC service or OGC OCI fetch helper in the installed system.
@@ -368,8 +381,8 @@ fedora-kwe-remix/
 │   ├── fedora-kwe-remix-release/
 │   ├── fedora-kwe-remix-wallpapers/
 │   ├── fedora-kwe-remix-desktop/
-│   ├── fedora-kwe-remix-kernel/
-│   ├── fedora-kwe-remix-grub-theme/  # Elegant-based GRUB theme, assets, helpers
+│   ├── fedora-kwe-remix-kernel/  # remixctl, kwe wrapper, locks, boot guard
+│   ├── fedora-kwe-remix-grub-theme/  # Modern-based GRUB theme, assets, helpers
 │   └── fedora-kwe-remix-ogc-kernel/
 ├── .github/workflows/       # ci.yml, release.yml (manual + OGC/optional KineticWE watchers)
 ├── packaging/remix-update.pub  # minisign public key (key ID 14756726A54512FD)
@@ -434,6 +447,6 @@ containing `inst.ks=hd:LABEL=FEDORA-KWE-REMIX-45:/fedora-kwe-remix.ks`.
 - Nvidia-specific prebuilt OGC modules and EAC v2/Secure Boot/real-game
   verification remain deferred.
 - SELinux stays enforcing.
-- Third-party packages (including KineticWE and LGL), Elegant GRUB2 Themes
-  (GPL-3.0), the wallpaper, and the GRUB theme background generated from it
-  retain their own licenses and redistribution terms.
+- Third-party packages (including KineticWE and LGL), the Modern Design Theme
+  Set / grub2-themes (GPL-3.0), and the wallpaper retain their own licenses
+  and redistribution terms.

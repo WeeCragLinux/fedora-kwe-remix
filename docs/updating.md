@@ -1,4 +1,4 @@
-# Updating Fedora KWE Remix
+# Updating Fedora KWEEMIX
 
 There is **no update daemon, timer, scheduler toggle, or performance-profile
 toggle**. Updating is user-triggered, like Fedora. Remix-managed packages are
@@ -10,20 +10,24 @@ update has been published to GitHub Releases.
 ```bash
 sudo dnf upgrade --refresh     # Fedora, stock kernel, LGL, browsers, user RPM apps
 flatpak update                 # user-installed Flatpak apps
-sudo remixctl update           # normal DNF + Flatpak updates, then signed remix updates
-sudo remixctl status           # kernels, packages, locks, update source/key/state
-sudo remixctl lock             # reapply locks for installed remix packages
+sudo kwe update                # normal DNF + Flatpak updates, then signed remix updates
+sudo kwe status                # kernels, packages, locks, update source/key/state
+sudo kwe lock                  # reapply locks for installed remix packages
 ```
+
+`kwe` is the short wrapper installed by `fedora-kwe-remix-kernel`; it forwards
+all arguments to `/usr/bin/remixctl`, so `sudo kwe update` is equivalent to
+`sudo remixctl update` and `kwe status` is equivalent to `remixctl status`.
 
 - **Normal `dnf upgrade`** updates Fedora packages, dependencies, the stock
   Fedora fallback kernel, and user-installed apps such as LGL System Loadout,
   browsers, and Steam. It **skips** version-locked remix packages.
-- **`remixctl update`** does everything normal DNF does for updating, updates
-  Flatpak apps when Flatpak is installed, then fetches and applies the latest
-  published signed remix update if it is newer than what the system has
-  applied.
-- **KWE Welcome → Update** calls the same `remixctl update` command with a
-  confirmation dialog and activity log.
+- **`kwe update` / `remixctl update`** does everything normal DNF does for
+  updating, updates Flatpak apps when Flatpak is installed, then fetches and
+  applies the latest published signed remix update if it is newer than what
+  the system has applied.
+- **KWE Welcome → Update** calls the same `kwe update` / `remixctl update`
+  command with a confirmation dialog and activity log.
 
 ## Version-locked remix packages
 
@@ -36,7 +40,7 @@ versions.
 
 Locked packages:
 
-- Fedora KWE Remix glue: `fedora-kwe-remix-release`,
+- Fedora KWEEMIX glue: `fedora-kwe-remix-release`,
   `fedora-kwe-remix-wallpapers`, `fedora-kwe-remix-desktop`,
   `fedora-kwe-remix-kernel`, `fedora-kwe-remix-grub-theme`
 - First-party apps: `weecrag-kwe-welcome`, `weecrag-system-loadout` (when
@@ -99,9 +103,10 @@ Update behavior:
 7. Recommend a reboot if `kernel-ogc*`, KineticWE packages, or the remix kernel
    helper package changed.
 
-`sudo remixctl status` reports the running/default kernel, installed kernel
-families, locked remix packages, the update source URL, whether the bundled
-public key is present, and the applied update sequence/tag.
+`sudo kwe status` (or `sudo remixctl status`) reports the running/default
+kernel, installed kernel families, locked remix packages, the update source
+URL, whether the bundled public key is present, and the applied update
+sequence/tag.
 
 ## What remix updates can contain
 
@@ -164,9 +169,9 @@ Because the package names are different:
 after Fedora's own kernel-install runs:
 
 ```text
-Fedora KWE Remix — OGC kernel 7.3.9
-Fedora KWE Remix — stock kernel 7.3.11
-Fedora KWE Remix — rescue
+Fedora KWEEMIX — OGC kernel 7.3.9
+Fedora KWEEMIX — stock kernel 7.3.11
+Fedora KWEEMIX — rescue
 ```
 
 The short labels keep the themed GRUB menu readable for both kernel families.
@@ -178,11 +183,13 @@ entry.
 ## What about `remixctl kernel update`?
 
 ```bash
-sudo remixctl kernel update
+sudo kwe kernel update
+# same as: sudo remixctl kernel update
 ```
 
 prints an informational message explaining that `kernel-ogc` updates are
-delivered through signed remix updates via `sudo remixctl update`. The OCI
+delivered through signed remix updates via `sudo kwe update` (or
+`sudo remixctl update`). The OCI
 artifact is only used by the **build pipeline** (`scripts/fetch-ogc-rpms.py`)
 to download, verify, and repackage OGC kernels.
 

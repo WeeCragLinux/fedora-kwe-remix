@@ -1,5 +1,5 @@
 #version=F45
-# TEST-ONLY automated kickstart for Fedora KWE Remix VM verification.
+# TEST-ONLY automated kickstart for Fedora KWEEMIX VM verification.
 # This file is NOT shipped in the remix ISO. It exists only so the build can be
 # installed unattended into a disposable QEMU disk. It uses a throwaway password.
 

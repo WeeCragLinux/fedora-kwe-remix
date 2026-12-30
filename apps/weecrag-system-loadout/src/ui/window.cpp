@@ -502,7 +502,7 @@ void Window::showAbout()
         m_about->set_program_name("KWE System Loadout");
         m_about->set_version(LOADOUT_VERSION);
         m_about->set_comments(
-            "Prepare Fedora KWE Remix for gaming, content creation, and development without "
+            "Prepare Fedora KWEEMIX for gaming, content creation, and development without "
             "the terminal. Forked from LGL System Loadout.\n\nBuilt with C++20, GTK 4 "
             "(gtkmm 4), and libadwaita.");
         m_about->set_website("https://github.com/WeeCragLinux/fedora-kwe-remix");

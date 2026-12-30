@@ -106,7 +106,7 @@ for name in [
     "/usr/libexec/fedora-kwe-remix/configure-grub-theme",
     "/etc/kernel/install.d/99-fedora-kwe-remix-title.install",
     "/usr/share/licenses/fedora-kwe-remix-grub-theme/NOTICE",
-    "/usr/share/licenses/fedora-kwe-remix-grub-theme/Elegant-grub2-themes-GPL-3.0.txt",
+    "/usr/share/licenses/fedora-kwe-remix-grub-theme/grub2-themes-GPL-3.0.txt",
 ]:
     assert name in tf, (name, tf)
 assert "GPL-3.0-only" in subprocess.check_output(["rpm", "-qp", "--qf", "%{LICENSE}", theme], text=True)
@@ -179,6 +179,7 @@ for name in ["/usr/share/icons/hicolor/48x48/apps/weecrag-kwe-welcome.png",
 kf = rpm_files(remix_kernel)
 for name in [
     "/usr/bin/remixctl",
+    "/usr/bin/kwe",
     "/usr/libexec/fedora-kwe-remix/ensure-ogc-default",
     "/usr/lib/systemd/system/fedora-kwe-remix-kernel-default.service",
     "/usr/lib/systemd/system/multi-user.target.wants/fedora-kwe-remix-kernel-default.service",
@@ -204,6 +205,10 @@ for forbidden in ["skopeo", "curl"]:
 remixctl_src = subprocess.check_output(
     ["bash", "-c", f"rpm2cpio {remix_kernel} | cpio -i --to-stdout ./usr/bin/remixctl 2>/dev/null"],
     text=True)
+kwe_src = subprocess.check_output(
+    ["bash", "-c", f"rpm2cpio {remix_kernel} | cpio -i --to-stdout ./usr/bin/kwe 2>/dev/null"],
+    text=True)
+assert 'exec /usr/bin/remixctl "$@"' in kwe_src, kwe_src
 for required in [
     "versionlock.toml", "weecrag-kwe-welcome", "kernel-ogc", "kineticwe",
     "remix-update.pub", "releases/latest/download/remix-update.json",
@@ -322,6 +327,7 @@ ok "ISO md5 check"
 # Static sanity of the shell/python sources shipped by the packages.
 bash -n "$ROOT/packages/fedora-kwe-remix-desktop/greeter-setup"
 bash -n "$ROOT/packages/fedora-kwe-remix-kernel/ensure-ogc-default"
+sh -n "$ROOT/packages/fedora-kwe-remix-kernel/kwe"
 bash -n "$ROOT/packages/fedora-kwe-remix-grub-theme/retitle-bls"
 bash -n "$ROOT/packages/fedora-kwe-remix-grub-theme/configure-grub-theme"
 bash -n "$ROOT/packages/fedora-kwe-remix-grub-theme/99-fedora-kwe-remix-title.install"

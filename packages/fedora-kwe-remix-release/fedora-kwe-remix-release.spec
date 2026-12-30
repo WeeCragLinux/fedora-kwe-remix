@@ -1,7 +1,7 @@
 Name:           fedora-kwe-remix-release
 Version:        45
-Release:        5%{?dist}
-Summary:        Fedora KWE Remix release identity and repositories
+Release:        10%{?dist}
+Summary:        Fedora KWEEMIX release identity and repositories
 License:        MIT
 URL:            https://github.com/fedora-kwe-remix/fedora-kwe-remix
 Source0:        fedora-kwe-remix-release
@@ -18,7 +18,7 @@ BuildArch:      noarch
 Requires:       fedora-release
 
 %description
-Release identity and update repositories for Fedora KWE Remix.
+Release identity and update repositories for Fedora KWEEMIX.
 
 This package does not replace fedora-release or /etc/os-release yet. It adds
 the remix marker file, the KineticWE and LGL Toolkit COPR repositories, and a
@@ -63,19 +63,26 @@ rpm --import /etc/pki/rpm-gpg/RPM-GPG-KEY-punktfunk-repository || :
 %{_datadir}/fedora-kwe-remix/repo
 
 %changelog
-* Tue Dec 29 2026 Fedora KWE Remix <noreply@example.invalid> - 45-5
+* Wed Dec 30 2026 Fedora KWEEMIX <noreply@example.invalid> - 45-10
+- Rebrand release identity to Fedora KWEEMIX, refresh the embedded
+  repository with KWE System Loadout 1.0.7, and align with the 45-10 set
+
+* Wed Dec 30 2026 Fedora KWEEMIX <noreply@example.invalid> - 45-6
+- Align package release with the 45-6 remix package set
+
+* Tue Dec 29 2026 Fedora KWEEMIX <noreply@example.invalid> - 45-5
 - Refresh embedded local repository with KWE System Loadout 1.0.6
   (Punktfunk now installs from its official Flatpak remote)
 
-* Tue Dec 29 2026 Fedora KWE Remix <noreply@example.invalid> - 45-4
+* Tue Dec 29 2026 Fedora KWEEMIX <noreply@example.invalid> - 45-4
 - Ship and import Punktfunk package and repository GPG keys
 - Refresh the embedded local repository with KWE System Loadout 1.0.6
 
-* Tue Dec 29 2026 Fedora KWE Remix <noreply@example.invalid> - 45-3
+* Tue Dec 29 2026 Fedora KWEEMIX <noreply@example.invalid> - 45-3
 - Add a persistent local remix DNF repository containing KWE System Loadout
 
-* Tue Dec 29 2026 Fedora KWE Remix <noreply@example.invalid> - 45-2
+* Tue Dec 29 2026 Fedora KWEEMIX <noreply@example.invalid> - 45-2
 - Clarify COPR repo comments for version-locked KineticWE and on-demand LGL install
 
-* Tue Dec 29 2026 Fedora KWE Remix <noreply@example.invalid> - 45-1
+* Tue Dec 29 2026 Fedora KWEEMIX <noreply@example.invalid> - 45-1
 - Initial remix release package

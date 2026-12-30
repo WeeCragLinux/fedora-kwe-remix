@@ -1,12 +1,16 @@
 #!/usr/bin/env python3
-"""Build the static assets for the Fedora KWE Remix GRUB theme.
+"""Build the static assets for the Fedora KWEEMIX GRUB theme.
 
 Run inside the devbox distrobox. Requires Pillow, fontTools and grub2-mkfont.
 The generated files are checked into packages/fedora-kwe-remix-grub-theme/theme
 so normal ISO/RPM builds do not need fontTools or image tooling.
 
-Design: adaptation of Elegant GRUB2 Themes "Float, right, dark" with the
-Fedora KWE Remix bridge wallpaper and a dark navy left panel.
+Design: adaptation of the Modern Design Theme Set by vinceliuice
+(https://github.com/vinceliuice/grub2-themes), inspired by the Modern preview
+in Jacksaur/Gorgeous-GRUB: flat dark background, angular folded ribbons, a
+clean centered boot menu with a rounded dark selection pill, minimal monochrome
+markers and compact key hints. Recoloured for Fedora KWEEMIX with slate
+blue, warm rose and champagne tones from the remix wallpaper.
 """
 from __future__ import annotations
 
@@ -27,8 +31,23 @@ NOTO_VF = Path("/usr/share/fonts/google-noto-vf/NotoSans[wght].ttf")
 FONT = str(NOTO_VF)
 
 W, H = 2560, 1440
-CHAMPAGNE = (246, 224, 190)
-GOLD = (229, 179, 116)
+S = 2  # supersampling for masks, text and vector shapes
+
+# Palette sampled from the remix wallpaper: moonlit slate water, warm cream
+# sunset, dusty rose and deep plum shadows.
+BG_TOP = (18, 28, 39)
+BG_MID = (14, 22, 32)
+BG_BOTTOM = (9, 14, 22)
+SLATE_LIGHT = (63, 88, 108)
+SLATE_DARK = (23, 38, 52)
+SILVER_LIGHT = (240, 232, 218)
+SILVER_DARK = (150, 170, 188)
+ROSE_CREAM = (244, 218, 196)
+ROSE_MID = (211, 158, 138)
+ROSE_LOW = (152, 99, 98)
+PLUM_DARK = (82, 50, 60)
+CHAMPAGNE = (244, 226, 202)
+INK = (9, 14, 22)
 
 
 def font(size: float, weight: int = 400) -> ImageFont.FreeTypeFont:
@@ -38,15 +57,6 @@ def font(size: float, weight: int = 400) -> ImageFont.FreeTypeFont:
     except Exception:
         pass
     return f
-
-
-def cover(img: Image.Image, w: int, h: int, fx: float = 0.5, fy: float = 0.5) -> Image.Image:
-    r = max(w / img.width, h / img.height)
-    nw, nh = math.ceil(img.width * r), math.ceil(img.height * r)
-    resized = img.resize((nw, nh), Image.Resampling.LANCZOS)
-    left = int(round((nw - w) * fx))
-    top = int(round((nh - h) * fy))
-    return resized.crop((left, top, left + w, top + h))
 
 
 def lerp(a: tuple[int, ...], b: tuple[int, ...], t: float) -> tuple[int, ...]:
@@ -62,173 +72,240 @@ def interp_stops(stops: list[tuple[float, tuple[int, ...]]], t: float) -> tuple[
     return stops[-1][1]
 
 
-def gradient(w: int, h: int, stops: list[tuple[float, tuple[int, ...]]], horizontal: bool = True) -> Image.Image:
-    img = Image.new("RGBA", (w, h))
-    d = ImageDraw.Draw(img)
-    n = w if horizontal else h
-    for i in range(n):
-        c = interp_stops(stops, i / max(1, n - 1))
-        if horizontal:
-            d.line([(i, 0), (i, h)], fill=c)
-        else:
-            d.line([(0, i), (w, i)], fill=c)
-    return img
+def linear_gradient(
+    p0: tuple[float, float],
+    p1: tuple[float, float],
+    stops: list[tuple[float, tuple[int, ...]]],
+    w: int = W,
+    h: int = H,
+) -> Image.Image:
+    """Smooth linear gradient rendered small and scaled up (no banding)."""
+    gw, gh = 320, 180
+    dx, dy = p1[0] - p0[0], p1[1] - p0[1]
+    denom = dx * dx + dy * dy
+    data: list[tuple[int, int, int]] = []
+    for y in range(gh):
+        py = (y + 0.5) * h / gh
+        for x in range(gw):
+            px = (x + 0.5) * w / gw
+            t = ((px - p0[0]) * dx + (py - p0[1]) * dy) / denom if denom else 0.0
+            c = interp_stops(stops, max(0.0, min(1.0, t)))
+            data.append((c[0], c[1], c[2]))
+    small = Image.new("RGB", (gw, gh))
+    small.putdata(data)
+    return small.resize((w, h), Image.Resampling.BICUBIC)
 
 
-def blur_dim(img: Image.Image, radius: float, strength: float, tint=(9, 12, 24, 255)) -> Image.Image:
-    blurred = img.filter(ImageFilter.GaussianBlur(radius)).convert("RGBA")
-    dark = Image.new("RGBA", blurred.size, tint[:3] + (255,))
-    out = Image.blend(blurred, dark, 1 - strength)
-    out.putalpha(255)
-    return out
-
-
-def rounded_mask(size: tuple[int, int], radius: int) -> Image.Image:
-    m = Image.new("L", size, 0)
-    ImageDraw.Draw(m).rounded_rectangle((0, 0, size[0] - 1, size[1] - 1), radius=radius, fill=255)
+def poly_mask(points: list[tuple[float, float]], blur: float = 0.0) -> Image.Image:
+    m = Image.new("L", (W * S, H * S), 0)
+    ImageDraw.Draw(m).polygon([(x * S, y * S) for x, y in points], fill=255)
+    m = m.resize((W, H), Image.Resampling.LANCZOS)
+    if blur:
+        m = m.filter(ImageFilter.GaussianBlur(blur))
     return m
 
 
-def paste_with_shadow(canvas: Image.Image, layer: Image.Image, xy: tuple[int, int], mask: Image.Image | None = None,
-                      radius: int = 0, shadow: int = 42, shadow_alpha: int = 140, dy: int = 22) -> None:
-    x, y = xy
-    if mask is None:
-        mask = rounded_mask(layer.size, radius) if radius else Image.new("L", layer.size, 255)
-    sh = Image.new("RGBA", canvas.size, (0, 0, 0, 0))
-    sh_mask = Image.new("L", canvas.size, 0)
-    sh_mask.paste(mask, (x, y + dy))
-    sh.putalpha(sh_mask.filter(ImageFilter.GaussianBlur(shadow)).point(lambda v: int(v * shadow_alpha / 255)))
-    canvas.alpha_composite(sh)
-    canvas.paste(layer, (x, y), mask)
+def scaled_mask(mask: Image.Image, opacity: int) -> Image.Image:
+    if opacity >= 255:
+        return mask
+    return mask.point(lambda v: int(v * opacity / 255))
+
+
+def band(c0: int, c1: int) -> list[tuple[float, float]]:
+    """Diagonal band between x+y=c0 and x+y=c1 (top edge to left edge)."""
+    return [(c0, 0), (c1, 0), (0, c1), (0, c0)]
+
+
+def paste_shape(
+    canvas: Image.Image,
+    points: list[tuple[float, float]],
+    p0: tuple[float, float],
+    p1: tuple[float, float],
+    stops: list[tuple[float, tuple[int, ...]]],
+    opacity: int = 255,
+    shadow: tuple[float, float, float, int] | None = None,
+) -> None:
+    if shadow is not None:
+        dx, dy, blur, alpha = shadow
+        sm = poly_mask([(x + dx, y + dy) for x, y in points], blur)
+        canvas.paste(INK, (0, 0), scaled_mask(sm, alpha))
+    mask = scaled_mask(poly_mask(points), opacity)
+    grad = linear_gradient(p0, p1, stops)
+    canvas.paste(grad, (0, 0), mask)
 
 
 def tracked_width(text: str, f: ImageFont.FreeTypeFont, tracking: float, draw: ImageDraw.ImageDraw) -> float:
     return sum(draw.textlength(ch, font=f) for ch in text) + tracking * max(0, len(text) - 1)
 
 
-def draw_tracked(layer: Image.Image, xy: tuple[float, float], text: str, f: ImageFont.FreeTypeFont,
-                 fill: tuple[int, ...], tracking: float = 0.0, shadow: bool = False) -> None:
-    d = ImageDraw.Draw(layer)
+def draw_tracked(draw: ImageDraw.ImageDraw, xy: tuple[float, float], text: str,
+                 f: ImageFont.FreeTypeFont, fill: tuple[int, ...], tracking: float = 0.0) -> None:
     x = xy[0]
-    if shadow:
-        for ch in text:
-            d.text((x + 2, xy[1] + 3), ch, font=f, fill=(0, 0, 0, 120))
-            x += d.textlength(ch, font=f) + tracking
-        x = xy[0]
     for ch in text:
-        d.text((x, xy[1]), ch, font=f, fill=fill)
-        x += d.textlength(ch, font=f) + tracking
+        draw.text((x, xy[1]), ch, font=f, fill=fill)
+        x += draw.textlength(ch, font=f) + tracking
 
 
-def footer(canvas: Image.Image, x: int, y: int) -> None:
-    d = ImageDraw.Draw(canvas)
-    f = font(22, 500)
-    f_key = font(22, 700)
-    parts = [("Up/Down", "  Select"), ("Enter", "  Boot"), ("E", "  Edit"), ("C", "  Command line")]
-    cur = x
-    for i, (key, label) in enumerate(parts):
-        d.text((cur, y), key, font=f_key, fill=(246, 224, 190, 235))
-        cur += d.textlength(key, font=f_key) + 2
-        d.text((cur, y), label, font=f, fill=(240, 235, 225, 155))
-        cur += d.textlength(label, font=f) + 38
-        if i != len(parts) - 1:
-            d.line((cur - 19, y + 6, cur - 19, y + 28), fill=(255, 255, 255, 45), width=1)
+def star_points(cx: float, cy: float, outer: float, inner: float, points: int = 4) -> list[tuple[float, float]]:
+    pts: list[tuple[float, float]] = []
+    for i in range(points * 2):
+        r = outer if i % 2 == 0 else inner
+        a = -math.pi / 2 + i * math.pi / points
+        pts.append((cx + math.cos(a) * r, cy + math.sin(a) * r))
+    return pts
 
 
-def make_background(wall: Image.Image) -> Image.Image:
-    c = blur_dim(cover(wall, W, H, 0.5, 0.5), 48, 0.36, tint=(8, 11, 24, 255))
-    c.alpha_composite(gradient(W, H, [
-        (0.0, (9, 13, 27, 250)),
-        (0.43, (10, 14, 29, 247)),
-        (0.58, (10, 14, 29, 208)),
-        (0.72, (9, 12, 25, 72)),
-        (0.86, (8, 11, 22, 0)),
-    ]))
-    glow = Image.new("RGBA", (W, H), (0, 0, 0, 0))
-    ImageDraw.Draw(glow).ellipse((-320, 280, 1350, 1280), fill=(35, 47, 88, 95))
-    c.alpha_composite(glow.filter(ImageFilter.GaussianBlur(160)))
+def make_overlay() -> Image.Image:
+    """Draw brand overline and footer key hints at supersampled resolution."""
+    layer = Image.new("RGBA", (W * S, H * S), (0, 0, 0, 0))
+    d = ImageDraw.Draw(layer)
 
-    card_x, card_y, card_w, card_h = 1284, 72, 1218, 1296
-    card = cover(wall, card_w, card_h, 0.5, 0.49).convert("RGBA")
-    card.alpha_composite(gradient(card_w, card_h, [
-        (0.0, (8, 12, 24, 96)),
-        (0.26, (8, 12, 24, 0)),
-        (0.80, (8, 12, 24, 0)),
-        (1.0, (8, 12, 24, 120)),
-    ], horizontal=False))
-    mask = rounded_mask((card_w, card_h), 62)
-    paste_with_shadow(c, card, (card_x, card_y), mask=mask, shadow=52, shadow_alpha=160, dy=28)
-    d = ImageDraw.Draw(c)
-    d.rounded_rectangle((card_x, card_y, card_x + card_w - 1, card_y + card_h - 1), radius=62,
-                        outline=(255, 255, 255, 55), width=2)
+    # Brand overline aligned with the boot menu column (left = 30% = 768px).
+    bx, by = 768 * S, 396 * S
+    d.polygon(star_points(bx + 10 * S, by + 16 * S, 11 * S, 3.6 * S), fill=CHAMPAGNE + (235,))
+    draw_tracked(d, (bx + 32 * S, by), "FEDORA KWEEMIX", font(25 * S, 650),
+                 (246, 238, 228, 238), tracking=4.2 * S)
+    draw_tracked(d, (bx + 33 * S, by + 43 * S), "FEDORA 45  ·  GRUB BOOT MENU", font(17 * S, 500),
+                 (166, 184, 200, 195), tracking=2.8 * S)
 
-    # static brand block
-    d = ImageDraw.Draw(c)
-    d.rounded_rectangle((300, 172, 318, 190), radius=4, fill=CHAMPAGNE + (235,))
-    draw_tracked(c, (336, 166), "FEDORA KWE REMIX", font(25, 650), (246, 232, 210, 225), tracking=4.2)
-    draw_tracked(c, (337, 210), "FEDORA 45  ·  GRUB BOOT MENU", font(18, 500), (236, 228, 216, 135), tracking=2.8)
+    # Centered key hints below the timeout label (Modern preview style).
+    groups = [("↑/↓", "Select"), ("Enter", "Boot"), ("E", "Edit"), ("C", "Command line")]
+    f_key = font(20 * S, 650)
+    f_label = font(21 * S, 400)
+    key_pad_x, key_h, key_gap, group_gap = 12 * S, 38 * S, 10 * S, 36 * S
+    metrics = []
+    total = 0.0
+    for key, label in groups:
+        kw = d.textlength(key, font=f_key)
+        lw = d.textlength(label, font=f_label)
+        box_w = kw + key_pad_x * 2
+        metrics.append((key, label, box_w, lw))
+        total += box_w + key_gap + lw
+    total += group_gap * (len(groups) - 1)
+    x = (W * S - total) / 2
+    y = 1248 * S
+    for i, (key, label, box_w, lw) in enumerate(metrics):
+        d.rounded_rectangle((x, y, x + box_w, y + key_h), radius=8 * S,
+                            fill=(255, 255, 255, 16), outline=(255, 255, 255, 46), width=1 * S)
+        d.text((x + key_pad_x, y + (key_h - 20 * S) / 2 - 2 * S), key, font=f_key, fill=(240, 232, 219, 235))
+        d.text((x + box_w + key_gap, y + (key_h - 21 * S) / 2 - 2 * S), label, font=f_label,
+               fill=(166, 182, 198, 205))
+        x += box_w + key_gap + lw + group_gap
 
-    # static menu heading and divider (the menu itself is drawn by GRUB)
-    d = ImageDraw.Draw(c)
-    f_label = font(21, 650)
-    draw_tracked(c, (288, 508), "SELECT BOOT ENTRY", f_label, (241, 216, 180, 215), tracking=4.2)
-    tw = tracked_width("SELECT BOOT ENTRY", f_label, 4.2, d)
-    d.line((288 + tw + 24, 508 + 12, 288 + tw + 144, 508 + 12), fill=(241, 216, 180, 85), width=2)
+    return layer.resize((W, H), Image.Resampling.LANCZOS)
 
-    # static countdown bullet; GRUB draws the countdown text beside it
-    d.ellipse((294, 1028, 306, 1040), fill=CHAMPAGNE + (230,))
 
-    footer(c, 290, H - 88)
-    # Add subtle deterministic per-pixel dithering before PNG quantization so
-    # smooth dark gradients do not posterize into visible rings on GRUB.
+def make_background() -> Image.Image:
+    canvas = linear_gradient((0, 0), (0, H), [
+        (0.0, BG_TOP),
+        (0.55, BG_MID),
+        (1.0, BG_BOTTOM),
+    ]).convert("RGBA")
+
+    # Soft moonlit glow in the upper right, echoing the wallpaper moon.
+    glow = Image.new("L", (W, H), 0)
+    gd = ImageDraw.Draw(glow)
+    gd.ellipse((W * 0.62, -H * 0.22, W * 1.02, H * 0.42), fill=70)
+    glow = glow.filter(ImageFilter.GaussianBlur(180))
+    canvas.paste((52, 78, 98), (0, 0), glow)
+
+    # Angular folded slate bands descending from the top edge to the left edge.
+    paste_shape(canvas, band(820, 1180), (820, 0), (0, 1180), [
+        (0.0, (46, 66, 84)),
+        (0.55, (28, 44, 60)),
+        (1.0, (17, 28, 40)),
+    ], opacity=230, shadow=(26, 30, 34, 90))
+    paste_shape(canvas, band(590, 690), (590, 0), (0, 690), [
+        (0.0, (72, 98, 118)),
+        (1.0, (35, 54, 72)),
+    ], opacity=235)
+    # Crisp silver highlight along the upper edge of the slate ribbon.
+    paste_shape(canvas, band(566, 592), (566, 0), (0, 592), [
+        (0.0, SILVER_LIGHT),
+        (0.55, (214, 214, 208)),
+        (1.0, SILVER_DARK),
+    ], opacity=245)
+    paste_shape(canvas, band(642, 650), (642, 0), (0, 650), [
+        (0.0, (196, 208, 218)),
+        (1.0, (106, 130, 148)),
+    ], opacity=150)
+
+    # Warm folded accent wedge on the left, mirroring Modern's large triangle.
+    wedge = [(0, 420), (508, 468), (0, 1440)]
+    paste_shape(canvas, wedge, (508, 468), (0, 1440), [
+        (0.0, (248, 224, 202)),
+        (0.18, (232, 186, 158)),
+        (0.45, (199, 139, 127)),
+        (0.72, (143, 86, 95)),
+        (1.0, (68, 42, 58)),
+    ], shadow=(24, 18, 28, 105))
+    # Top lip highlight gives the wedge a folded-paper edge.
+    paste_shape(canvas, [(0, 420), (508, 468), (486, 520), (0, 486)], (508, 468), (0, 486), [
+        (0.0, (255, 244, 230)),
+        (1.0, (224, 186, 160)),
+    ], opacity=205)
+    # Shadow fold under the lip.
+    paste_shape(canvas, [(0, 486), (486, 520), (455, 565), (0, 535)], (486, 520), (0, 535), [
+        (0.0, (124, 78, 80)),
+        (1.0, (82, 50, 60)),
+    ], opacity=130)
+
+    # Subtle vertical vignette keeps the menu area calm and readable.
+    vignette = Image.new("L", (W, H), 0)
+    vd = ImageDraw.Draw(vignette)
+    vd.rectangle((0, 0, W, H), fill=255)
+    vd.ellipse((-W * 0.25, -H * 0.35, W * 1.25, H * 1.35), fill=0)
+    vignette = vignette.filter(ImageFilter.GaussianBlur(160))
+    canvas.paste(INK, (0, 0), scaled_mask(vignette, 120))
+
+    canvas.alpha_composite(make_overlay())
+
+    # Deterministic per-pixel dithering before PNG quantization prevents
+    # smooth dark gradients from posterizing into visible rings on GRUB.
     noise = Image.effect_noise((W, H), 1.0).convert("RGB")
-    c = ImageChops.subtract(ImageChops.add(c.convert("RGB"), noise),
-                            Image.new("RGB", (W, H), (128, 128, 128)))
-    return c.convert("RGBA")
+    rgb = ImageChops.add(canvas.convert("RGB"), noise, 1.0, -128)
+    return rgb.convert("RGBA")
 
 
 def make_selection_pixmaps() -> None:
     """Generate 9-slice selected-item pixmaps: west cap, stretchable center, east cap."""
     scale = 4
-    h = 70
-    w = 128
+    h, w = 70, 128
     sw, sh = w * scale, h * scale
     big = Image.new("RGBA", (sw, sh), (0, 0, 0, 0))
-    # pill gradient across full width
-    grad = gradient(sw, sh, [
-        (0.0, (250, 225, 188, 255)),
-        (0.55, (235, 193, 143, 255)),
-        (1.0, (216, 165, 105, 255)),
-    ])
+    # Vertical slate gradient, uniform across x for clean 9-slice stretching.
+    grad = Image.new("RGBA", (sw, sh))
+    gd = ImageDraw.Draw(grad)
+    stops = [
+        (0.0, (73, 87, 104, 255)),
+        (0.48, (55, 68, 84, 255)),
+        (1.0, (43, 54, 68, 255)),
+    ]
+    for y in range(sh):
+        c = interp_stops(stops, y / max(1, sh - 1))
+        gd.line([(0, y), (sw, y)], fill=c)
     m = Image.new("L", (sw, sh), 0)
-    ImageDraw.Draw(m).rounded_rectangle((0, 0, sw - 1, sh - 1), radius=19 * scale, fill=255)
+    ImageDraw.Draw(m).rounded_rectangle((0, 0, sw - 1, sh - 1), radius=18 * scale, fill=255)
     big.paste(grad, (0, 0), m)
     bd = ImageDraw.Draw(big)
-    bd.rounded_rectangle((scale, scale, sw - 1 - scale, sh - 1 - scale), radius=18 * scale,
-                         outline=(255, 247, 232, 175), width=2 * scale)
-    bd.line((30 * scale, 4 * scale, sw - 30 * scale, 4 * scale), fill=(255, 255, 255, 105), width=2 * scale)
+    bd.rounded_rectangle((scale, scale, sw - 1 - scale, sh - 1 - scale), radius=17 * scale,
+                         outline=(255, 255, 255, 46), width=2 * scale)
+    bd.line((22 * scale, 3 * scale, sw - 22 * scale, 3 * scale), fill=(255, 255, 255, 22), width=2 * scale)
     small = big.resize((w, h), Image.Resampling.LANCZOS)
-    # 9-slice layout: 32px west cap, stretchable 64px center, 32px east cap.
     small.crop((0, 0, 32, h)).save(THEME / "select_w.png", optimize=True)
     small.crop((32, 0, 96, h)).save(THEME / "select_c.png", optimize=True)
     small.crop((96, 0, 128, h)).save(THEME / "select_e.png", optimize=True)
 
 
 def make_icons() -> None:
-    """One neutral kernel icon, copied under common GRUB classes."""
+    """One minimal monochrome four-point marker, copied under common GRUB classes."""
     scale = 8
-    S = 40
-    big = Image.new("RGBA", (S * scale, S * scale), (0, 0, 0, 0))
+    size = 32
+    big = Image.new("RGBA", (size * scale, size * scale), (0, 0, 0, 0))
     d = ImageDraw.Draw(big)
-    c = S * scale // 2
-    r = 17 * scale
-    d.ellipse((c - r, c - r, c + r, c + r), fill=(20, 19, 32, 255), outline=CHAMPAGNE + (255,), width=int(2.4 * scale))
-    # simple four-point diamond in the center
-    q = 6 * scale
-    q2 = 2 * scale
-    d.polygon([(c, c - q), (c + q2, c - q2), (c + q, c), (c + q2, c + q2),
-               (c, c + q), (c - q2, c + q2), (c - q, c), (c - q2, c - q2)], fill=CHAMPAGNE + (255,))
-    icon = big.resize((S, S), Image.Resampling.LANCZOS)
+    c = size * scale / 2
+    d.polygon(star_points(c, c, 10.5 * scale, 3.1 * scale), fill=(243, 234, 222, 255))
+    icon = big.resize((size, size), Image.Resampling.LANCZOS)
     names = ["unknown", "fedora", "linux", "os", "gnu-linux", "gnu", "rescue", "recovery",
              "uefi", "uefi-firmware", "efi", "firmware"]
     icons_dir = THEME / "icons"
@@ -263,10 +340,7 @@ def build_pf2_fonts() -> None:
 
 def main() -> None:
     THEME.mkdir(parents=True, exist_ok=True)
-    wall = Image.open(WALLPAPER).convert("RGB")
-    if wall.size != (W, H):
-        wall = cover(wall, W, H)
-    bg = make_background(wall).convert("RGB")
+    bg = make_background().convert("RGB")
     bg.save(THEME / "background.png", optimize=True)
     print("background", THEME / "background.png", (THEME / "background.png").stat().st_size)
     make_selection_pixmaps()

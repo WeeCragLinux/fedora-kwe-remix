@@ -1,5 +1,17 @@
 # Changelog
 
+## 2.6.7 - 2026-12-30
+
+- Rebrand user-facing name to Fedora KWEEMIX.
+
+
+## 2.6.6 - 2026-12-30
+
+- Update the Update tab, Updating Guide, confirmation dialog, activity log,
+  and help/README docs to document the `kwe` wrapper for `remixctl`
+  (`kwe update`, `kwe status`, `kwe lock`).
+
+
 ## 2.6.5 - 2026-12-29
 
 - Update About wording for KWE System Loadout and list the C++20, GTK 4
@@ -127,7 +139,7 @@
 
 ## 1.0.0 - 2026-12-29
 
-- Initial WeeCrag KWE Welcome app for Fedora KWE Remix.
+- Initial WeeCrag KWE Welcome app for Fedora KWEEMIX.
 - First-login autostart popup with opt-in gaming/content app quick picks.
 - DNF `max_parallel_downloads` 1–20 setting.
 - Allowlisted privileged helper using `pkexec`, `Gio::Subprocess` and atomic

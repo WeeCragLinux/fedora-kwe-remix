@@ -5,7 +5,7 @@ PROJECT := $(CURDIR)
 .PHONY: help setup fetch rpms iso validate manifest all clean
 
 help:
-	@echo "Fedora KWE Remix build targets (all builds run inside the devbox distrobox):"
+	@echo "Fedora KWEEMIX build targets (all builds run inside the devbox distrobox):"
 	@echo "  make setup     # one-time build tooling + COPR repos inside devbox"
 	@echo "  make fetch     # fetch/verify Fedora Everything ISO + COPR RPMs into build/cache"
 	@echo "  make rpms      # build the remix RPMs and kernel-ogc RPMs inside devbox"

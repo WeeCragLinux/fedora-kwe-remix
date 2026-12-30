@@ -1,4 +1,4 @@
-Source offer / provenance for the Fedora KWE Remix kernel-ogc packages
+Source offer / provenance for the Fedora KWEEMIX kernel-ogc packages
 ====================================================================
 
 These packages contain binaries from the Open Gaming Collective (OGC) kernel.
@@ -15,7 +15,7 @@ The corresponding source is available from:
 and the packaging recipes from:
   https://github.com/OpenGamingCollective/kernel-packages
 
-Fedora KWE Remix changes from upstream packaging:
+Fedora KWEEMIX changes from upstream packaging:
   * package names are kernel-ogc, kernel-ogc-core, kernel-ogc-modules and
     kernel-ogc-devel instead of kernel, kernel-core, kernel-modules and
     kernel-devel, so they can coexist with Fedora's stock kernel packages;

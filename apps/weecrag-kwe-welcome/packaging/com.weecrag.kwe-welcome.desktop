@@ -2,7 +2,7 @@
 Type=Application
 Name=KWE Welcome
 GenericName=First-Run Welcome
-Comment=Choose optional apps and DNF download settings for Fedora KWE Remix
+Comment=Choose optional apps and DNF download settings for Fedora KWEEMIX
 Exec=weecrag-kwe-welcome
 Icon=weecrag-kwe-welcome
 Terminal=false

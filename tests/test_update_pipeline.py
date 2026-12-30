@@ -212,7 +212,7 @@ class UpdatePipelineTest(unittest.TestCase):
             },
             {
                 "name": "weecrag-kwe-welcome",
-                "comment": "Fedora KWE Remix version lock",
+                "comment": "Fedora KWEEMIX version lock",
                 "conditions": [{"key": "evr", "comparator": "=", "value": "2.6.1-1.fc45"}],
             },
         ])

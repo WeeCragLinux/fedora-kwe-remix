@@ -2,7 +2,7 @@
 <component type="desktop-application">
   <id>com.weecrag.kwe-welcome</id>
   <name>KWE Welcome</name>
-  <summary>First-login welcome helper for Fedora KWE Remix</summary>
+  <summary>First-login welcome helper for Fedora KWEEMIX</summary>
   <metadata_license>CC0-1.0</metadata_license>
   <project_license>MIT</project_license>
   <developer id="com.weecrag">
@@ -10,7 +10,7 @@
   </developer>
   <description>
     <p>
-      KWE Welcome is the first-login setup helper for Fedora KWE Remix. It opens
+      KWE Welcome is the first-login setup helper for Fedora KWEEMIX. It opens
       on a Welcome screen with basic sections for DNF parallel download
       tuning, running system updates, explaining how updates and version locks
       work, installing KWE System Loadout on demand, and choosing a first web
@@ -26,6 +26,8 @@
   <url type="homepage">https://github.com/weecrag/fedora-kwe-remix</url>
   <content_rating type="oars-1.1" />
   <releases>
+    <release version="2.6.7" date="2026-12-30"><description><p>Rebrand the app to Fedora KWEEMIX.</p></description></release>
+    <release version="2.6.6" date="2026-12-30"><description><p>Update the Update tab, Updating Guide, and activity log to document the kwe wrapper for remixctl.</p></description></release>
     <release version="2.6.5" date="2026-12-29"><description><p>Update About text and build stack details.</p></description></release>
     <release version="2.6.4" date="2026-12-29"><description><p>Fix slider value clipping and repaint artifacts.</p></description></release>
     <release version="2.6.3" date="2026-12-29"><description><p>Remove Brave from the browser list and improve text wrapping.</p></description></release>

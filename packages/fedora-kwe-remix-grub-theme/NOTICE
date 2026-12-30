@@ -1,25 +1,28 @@
-Fedora KWE Remix GRUB theme
+Fedora KWEEMIX GRUB theme
 ===========================
 
-This theme is an adaptation of Elegant GRUB2 Themes by vinceliuice:
-  https://github.com/vinceliuice/Elegant-grub2-themes
+This theme is an adaptation of the Modern Design Theme Set by vinceliuice:
+  https://github.com/vinceliuice/grub2-themes
   Upstream license: GNU General Public License version 3 (GPL-3.0).
+The Modern preview in Jacksaur/Gorgeous-GRUB was used as the visual reference:
+  https://github.com/Jacksaur/Gorgeous-GRUB
 
-The upstream theme was modified for Fedora KWE Remix:
-  * custom 2560x1440 background built around the remix wallpaper;
-  * dark navy Float/right/dark layout with a champagne selection pill;
-  * KWE wordmark/badge instead of the upstream mountain/system logo;
+The upstream theme was modified for Fedora KWEEMIX:
+  * custom 2560x1440 flat moonlit-slate background with folded slate, silver
+    and warm rose ribbons based on the remix wallpaper palette;
+  * centered boot menu with a rounded dark slate selection pill;
+  * minimal monochrome four-point markers instead of distro icons;
   * Noto Sans fonts converted to GRUB PF2 format;
-  * static menu labels, footer hints and a custom timeout label;
+  * static brand overline, footer key hints and countdown label;
   * BLS title shortening helper and kernel-install plugin;
   * Fedora-specific GRUB configuration helper.
 
-The FEDORA KWE REMIX GRUB THEME PACKAGE, including these modifications, is
-distributed under GPL-3.0-only. See licenses/Elegant-grub2-themes-GPL-3.0.txt.
+The FEDORA KWEEMIX GRUB THEME PACKAGE, including these modifications, is
+distributed under GPL-3.0-only. See licenses/grub2-themes-GPL-3.0.txt.
 
 The Noto Sans font files are converted from the Noto Sans variable font and are
 distributed under the Apache License 2.0. See licenses/NotoSans-Apache-2.0.txt.
 
-The wallpaper was supplied by the remix author and is not covered by the theme
-or repository software licenses. Confirm redistribution rights before
-publishing an ISO containing the background image.
+The wallpaper palette was sampled for the remix artwork, but the background
+does not embed the wallpaper image and is not covered by its redistribution
+terms.

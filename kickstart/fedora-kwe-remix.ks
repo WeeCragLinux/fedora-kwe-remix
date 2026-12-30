@@ -1,5 +1,5 @@
 #version=F45
-# Fedora KWE Remix - interactive Fedora 45 Everything kickstart.
+# Fedora KWEEMIX - interactive Fedora 45 Everything kickstart.
 #
 # This file intentionally does NOT contain storage, bootloader, network,
 # language/keyboard, timezone, root password, or user commands. Anaconda must

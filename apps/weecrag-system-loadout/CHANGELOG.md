@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.0.7 - 2026-12-30
+
+- Rebrand user-facing name to Fedora KWEEMIX.
+
+
 ## 1.0.6 - 2026-12-29
 
 - Install Punktfunk from its official Flatpak remote instead of the Fedora RPM repository.

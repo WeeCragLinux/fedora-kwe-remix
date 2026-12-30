@@ -1,5 +1,5 @@
 #!/bin/bash
-# One-time, non-interactive KineticWE greeter setup for Fedora KWE Remix.
+# One-time, non-interactive KineticWE greeter setup for Fedora KWEEMIX.
 # Runs from the fedora-kwe-remix-desktop RPM %post on first installation.
 # The upstream kineticwe-greeter package ships kineticwe-setup-greeter as an
 # interactive script; this performs the equivalent system setup without prompts.
@@ -87,7 +87,7 @@ fi
 #    login screen the KineticWE session and the remix wallpaper by default.
 mkdir -p "$STATE_DIR"
 cat > "$STATE_DIR/greeter.toml" <<EOF
-# Managed by Fedora KWE Remix.
+# Managed by Fedora KWEEMIX.
 [session]
 default = "KineticWE"
 

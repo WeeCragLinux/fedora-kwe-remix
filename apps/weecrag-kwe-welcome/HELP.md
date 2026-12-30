@@ -1,6 +1,6 @@
 # KWE Welcome Help
 
-KWE Welcome is the first-login setup helper for Fedora KWE Remix. It opens on
+KWE Welcome is the first-login setup helper for Fedora KWEEMIX. It opens on
 a Welcome screen with buttons for the things that are useful on a fresh
 install. Nothing is changed until you choose an action and confirm it.
 
@@ -29,8 +29,8 @@ repository. Enabling a repository does not install any packages from it.
 
 ## Update
 
-**Run Update** runs `sudo remixctl update` after confirmation and polkit
-authentication. It performs:
+**Run Update** runs `sudo kwe update` (the `kwe` wrapper for `remixctl update`)
+after confirmation and polkit authentication. It performs:
 
 1. Normal DNF package, dependency, stock-kernel, and user-app updates.
 2. Flatpak updates when Flatpak is installed.
@@ -40,21 +40,25 @@ Output appears in the activity log. Reboot if a kernel, driver, or system
 library was updated. KWE Welcome does not reboot for you.
 
 Remix-managed packages are version-locked. Normal `dnf upgrade` updates Fedora
-and apps, but never moves KineticWE, `kernel-ogc*`, or Fedora KWE Remix
-packages. Only `remixctl update` can apply a newer remix update published by the
-maintainer on GitHub Releases. It verifies the minisign signature and RPM
-hashes before installing, then re-applies version locks. Draft releases are not
-visible until the maintainer publishes them.
+and apps, but never moves KineticWE, `kernel-ogc*`, or Fedora KWEEMIX
+packages. Only `kwe update` (or `remixctl update`) can apply a newer remix
+update published by the maintainer on GitHub Releases. It verifies the minisign
+signature and RPM hashes before installing, then re-applies version locks.
+Draft releases are not visible until the maintainer publishes them.
+
+`kwe` is installed by `fedora-kwe-remix-kernel` and forwards all arguments to
+`/usr/bin/remixctl`, so `sudo kwe update`, `sudo kwe status`, and
+`sudo kwe lock` are equivalent to the `remixctl` commands.
 
 ## Updating Guide
 
 The **Updating Guide** section explains the difference between normal DNF updates
-and `remixctl update`, lists the version-locked remix packages, and describes
-how stock Fedora kernels and `kernel-ogc` are handled.
+and `kwe update` / `remixctl update`, lists the version-locked remix packages,
+and describes how stock Fedora kernels and `kernel-ogc` are handled.
 
 ## System Loadout
 
-KWE System Loadout is not preinstalled in Fedora KWE Remix. Use the header
+KWE System Loadout is not preinstalled in Fedora KWEEMIX. Use the header
 action on the **System Loadout** section to install `weecrag-system-loadout`
 from the local remix DNF repository. Once installed, the header action changes
 to **Open System Loadout**, and the package is version-locked and updated
@@ -101,4 +105,4 @@ The **Wallpapers** section can clone optional wallpaper repositories from
 TheBlackDon, LinuxGamerLife, and WeeCrag into `~/Pictures/Wallpapers/<name>`.
 Use **Clone** on a row; once cloned the action becomes **Update**. Cloning and
 updating run as your normal user with git, need no polkit authentication, and
-show output in the activity drawer. git is preinstalled on Fedora KWE Remix.
+show output in the activity drawer. git is preinstalled on Fedora KWEEMIX.
