@@ -204,7 +204,9 @@ installation, and interactive terminal launches run it once per session:
 ## Install experience
 
 Boot the ISO in a UEFI VM or on the target machine with Secure Boot **off** and
-network access.
+network access. **Secure Boot is not supported in this release:** the OGC
+kernel is not signed or enrolled for Secure Boot, so boot and install with
+Secure Boot disabled.
 
 The kickstart contains **no storage, bootloader, language, timezone, network,
 root-password, or user commands**. Anaconda stays interactive:
@@ -446,7 +448,9 @@ containing `inst.ks=hd:LABEL=FEDORA-KWE-REMIX-45:/fedora-kwe-remix.ks`.
   before using the signed update channel on hardware.
 - The ISO is not committed to git or attached to GitHub Releases; host it
   externally or download the `iso-artifact` workflow artifact (14-day retention).
-- Nvidia-specific prebuilt OGC modules and EAC v2/Secure Boot/real-game
+- **Secure Boot is not supported yet**: the OGC kernel is not signed/enrolled for
+  Secure Boot; boot and install with Secure Boot off.
+- Nvidia-specific prebuilt OGC modules, EAC v2, and Secure Boot/real-game
   verification remain deferred.
 - SELinux stays enforcing.
 - Third-party packages (including KineticWE and LGL), the Modern Design Theme
