@@ -2,7 +2,7 @@
   "schema": 2,
   "name": "fedora-kwe-remix",
   "version": "45",
-  "generated_at": "2026-12-31T11:41:05Z",
+  "generated_at": "2026-12-31T12:56:22Z",
   "wallpaper": {
     "source": "assets/wallpaper-default.png",
     "installed_path": "/usr/share/wallpapers/fedora-kwe-remix/default.png",
@@ -15,19 +15,14 @@
   "iso": {
     "path": "out/iso/fedora-kwe-remix-45-x86_64.iso",
     "size_bytes": 1469054976,
-    "sha256": "9fac931fb6923ff282e5e0a4dcbe263b15b597feac0b85f3bd3a88dcf147b7bd"
+    "sha256": "7ec1edee731d59cd76010f1164200dc9d21db49e07d6e2bca3428c6104a081be"
   },
   "ogc_kernel_source": {
-    "schema": 2,
-    "fetched_at": "2026-12-31T11:20:35Z",
-    "source": "universal-blue-akmods",
-    "repository": "ghcr.io/ublue-os/akmods",
-    "tag": "ogc-45-x86_64",
-    "image": "ghcr.io/ublue-os/akmods:ogc-45-x86_64",
-    "verified_manifest_digest": "sha256:3cb939a2ce068db1f11536c1d8d396770e1d87d50d95c6673e9a963ba39956a7",
-    "cosign_public_key_sha256": "af78ecfda6eb21c35195af3739341715e9cfc3f2f5911dd9c10b0670547bf6e8",
-    "kernel_signing_cert_sha256": "4e5c68474cb133fd8984d9599762cece9100c3e6cd8a9709aeaabd85dd9e70d1",
-    "kernel_release": "7.3.9-ogc2.1.fc45.x86_64",
+    "schema": 1,
+    "fetched_at": "2026-12-31T12:49:42Z",
+    "repository": "ghcr.io/opengamingcollective/kernel-packages-fedora",
+    "tag": "latest-fc45",
+    "verified_manifest_digest": "sha256:66458a92973174beb73909514429374bc26b175330b71e224d754f3610224b66",
     "packages": [
       {
         "filename": "kernel-7.3.9-ogc2.1.fc45.x86_64.rpm",
@@ -36,7 +31,7 @@
       },
       {
         "filename": "kernel-core-7.3.9-ogc2.1.fc45.x86_64.rpm",
-        "sha256": "9d17b01e45da0af337e707b5be7001c580c00d8b1e5dbd68fa0b199354f9c34c",
+        "sha256": "9cdd2525dbfb771ac3d84075204b61bb846086d29e264685638a3617d4ddc114",
         "nevra": "kernel-core-7.3.9-ogc2.1.fc45.x86_64"
       },
       {
@@ -49,44 +44,45 @@
         "sha256": "e1c9a10cb954f518eabde8ce733217b14379b5790ffa41024799b41540fb5430",
         "nevra": "kernel-modules-7.3.9-ogc2.1.fc45.x86_64"
       }
-    ]
+    ],
+    "kernel_release": "7.3.9-ogc2.1.fc45.x86_64"
   },
   "packages": [
     {
       "nevra": "fedora-kwe-remix-desktop-45-10.fc45.noarch",
-      "sha256": "b95d60ce0f0f59b3d0ebcfc37b292d9e20cb68039d477a8ca279d5e37e289923"
+      "sha256": "b5bb22673cf0f508f466a3d6c998334d9b14f1fc10228d5d3bb0e4b2203ecdda"
     },
     {
       "nevra": "fedora-kwe-remix-grub-theme-45-10.fc45.noarch",
-      "sha256": "df07db4b71ad695886500749952017b7c1729c44f68df06d1b58a247d3139064"
+      "sha256": "278763201cb9fbc6e59862d055181798fb61b5141dbade84e38c4e2dc3c3dd1a"
     },
     {
-      "nevra": "fedora-kwe-remix-kernel-45-11.fc45.noarch",
-      "sha256": "1b36a5960e7b3ff3a4c4fcb740ba93ddbed3d198b679f3374c1c61afb542e472"
+      "nevra": "fedora-kwe-remix-kernel-45-12.fc45.noarch",
+      "sha256": "3e4847929ece034104957177c6e3d9d929a66369a4e841c4d186bd9000d295da"
     },
     {
       "nevra": "fedora-kwe-remix-release-45-10.fc45.noarch",
-      "sha256": "a95a94ffe87784a68ef8a49521aa68d9e3c7bdb3442d41881b67aba1a0570ffa"
+      "sha256": "8080f37b35480d6941f1bdec00d8c22d1a6eedab231931a8eb4c2b65043e1c3f"
     },
     {
       "nevra": "fedora-kwe-remix-wallpapers-45-10.fc45.noarch",
-      "sha256": "0ac196ccc4f841cd7fe487a077b68b4d605fea45c07e94a2e2d4d203f1ac65d7"
+      "sha256": "c50c8336f534847cb3046cf187e6c6d250aba92a0959fe92bb87355ba4eb002c"
     },
     {
-      "nevra": "kernel-ogc-7.3.9-ogc2.1.fc45.kwe1.x86_64",
-      "sha256": "4215ab79db203e08274cf225f9e455d6b284d9360075f7404a262af379516f01"
+      "nevra": "kernel-ogc-7.3.9-ogc2.1.fc45.kwe2.x86_64",
+      "sha256": "946ed12187088884301fb6ba57fffc2f05d0b8cbdf7f28530b89f00bb84db8db"
     },
     {
-      "nevra": "kernel-ogc-core-7.3.9-ogc2.1.fc45.kwe1.x86_64",
-      "sha256": "083333e86fcb7849ba7f659fe82456997c22829f94efdabd0e5f9db70f3c0f92"
+      "nevra": "kernel-ogc-core-7.3.9-ogc2.1.fc45.kwe2.x86_64",
+      "sha256": "c1a08a31fca2e9cec6f2aa99cf19366ed3fcc2dfb8c2a9f30171c3f1aba58cf2"
     },
     {
-      "nevra": "kernel-ogc-devel-7.3.9-ogc2.1.fc45.kwe1.x86_64",
-      "sha256": "7a9c0a27f9f052d6eb0f25c569a30fa40b4b0d9c56aaf7887eee63ae963b6c7f"
+      "nevra": "kernel-ogc-devel-7.3.9-ogc2.1.fc45.kwe2.x86_64",
+      "sha256": "729b6d98287618f23c53f6c7ce4108f8550c5b165940aba0e11642a443a5de31"
     },
     {
-      "nevra": "kernel-ogc-modules-7.3.9-ogc2.1.fc45.kwe1.x86_64",
-      "sha256": "20b49ec453094f982217ea63286b93b83989b67b495102aed1109401492dd494"
+      "nevra": "kernel-ogc-modules-7.3.9-ogc2.1.fc45.kwe2.x86_64",
+      "sha256": "3bdedb145a02f97decdb8e219242fcafc1efe06fceb7d6f1ca9cd3f5f6eaa917"
     },
     {
       "nevra": "kineticwe-0.2.3-1.fc45.x86_64",
@@ -102,11 +98,11 @@
     },
     {
       "nevra": "weecrag-kwe-welcome-2.6.7-1.fc45.x86_64",
-      "sha256": "24c86826976854eaef2029f15cdff7fb510551a79a0accb76fb0c86170851112"
+      "sha256": "75c60db15b8a8f63dbeed03dcebfb7020bc514ca5c7b01281f83f09630b85805"
     },
     {
       "nevra": "weecrag-system-loadout-1.0.7-1.fc45.x86_64",
-      "sha256": "cd04140f818c2fe3ce58394b84fe42bfb3dbb3bf0236653311751ab35dcebc5c"
+      "sha256": "cad352e95ba86017a79916f996b0c94109d74a5167df18a2ef5bd318e5ff5cda"
     },
     {
       "nevra": "xdg-desktop-portal-kwe-0.2.3-1.fc45.x86_64",

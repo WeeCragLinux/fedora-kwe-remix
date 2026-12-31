@@ -1,26 +1,25 @@
 %{!?ogc_version:%global ogc_version 7.3.9}
 %{!?ogc_release:%global ogc_release ogc2.1.fc45}
 %{!?ogc_stage:%global ogc_stage %{_builddir}/ogc-stage}
-%{!?kwe_release:%global kwe_release 1}
+%{!?kwe_release:%global kwe_release 2}
 
-# The kernel release (uname -r) stays exactly as built by OGC/Universal Blue.
-# The RPM release gets a KWEEMIX suffix so remix updates can deliver the
-# Universal Blue-signed rebuild over the old unsigned 45-10 packages.
+# Keep uname -r identical to upstream OGC; only the RPM release is suffixed so
+# the rollback update supersedes both the original 45-10 package and the
+# short-lived Universal Blue Secure Boot .kwe1 package.
 %global kverstr %{ogc_version}-%{ogc_release}.%{_arch}
-%global kwe_evr_release %{ogc_release}.kwe%{kwe_release}
-%global evr %{ogc_version}-%{kwe_evr_release}
-%global old_unsigned_evr %{ogc_version}-%{ogc_release}
+%global evr %{ogc_version}-%{ogc_release}.kwe%{kwe_release}
+%global old_evr_base %{ogc_version}-%{ogc_release}
+%global old_evr_kwe1 %{ogc_version}-%{ogc_release}.kwe1
 
-# Fedora KWEEMIX repackaging of the Universal Blue-signed Open Gaming
-# Collective kernel RPMs. The binaries and kernel-install scriptlets match
-# OGC's upstream Fedora 45 build, but the package family is renamed so it
-# never shares package names, install-only slots, or file ownership with
-# Fedora's stock kernel.
+# Fedora KWEEMIX repackaging of the Open Gaming Collective kernel RPMs.
+# The binaries and kernel-install scriptlets match OGC's upstream Fedora 45
+# build, but the package family is renamed so it never shares package names,
+# install-only slots, or file ownership with Fedora's stock kernel.
 
 Name:           kernel-ogc
 Version:        %{ogc_version}
-Release:        %{kwe_evr_release}
-Summary:        Universal Blue-signed OGC gaming kernel for Fedora KWEEMIX
+Release:        %{ogc_release}.kwe%{kwe_release}
+Summary:        OGC gaming kernel for Fedora KWEEMIX
 License:        GPLv2
 URL:            https://github.com/OpenGamingCollective/kernel-packages
 Source0:        SOURCE-OFFER.txt
@@ -29,15 +28,12 @@ AutoReqProv:    no
 
 Requires:       kernel-ogc-core = %{evr}
 Requires:       kernel-ogc-modules = %{evr}
-# Replace the old unsigned 45-10 repackaging of the same kernel release.
-# Only that exact EVR is obsoleted so older OGC kernels remain installable
-# alongside newer OGC releases.
-Obsoletes:      kernel-ogc = %{old_unsigned_evr}
+Obsoletes:      kernel-ogc = %{old_evr_base}
+Obsoletes:      kernel-ogc = %{old_evr_kwe1}
 
 %description
-The Linux kernel with Open Gaming Collective (OGC) patches, built by OGC and
-signed for UEFI Secure Boot by Universal Blue, repackaged for Fedora KWEEMIX
-under a separate kernel-ogc package family.
+The Linux kernel with Open Gaming Collective (OGC) patches, repackaged for
+Fedora KWEEMIX under a separate kernel-ogc package family.
 
 This package is the meta package. It installs the OGC kernel core and module
 packages. Fedora's stock kernel packages remain separate and can be installed
@@ -57,7 +53,8 @@ Requires:       coreutils
 Requires:       dracut
 Requires:       grubby
 Requires:       linux-firmware
-Obsoletes:      kernel-ogc-core = %{old_unsigned_evr}
+Obsoletes:      kernel-ogc-core = %{old_evr_base}
+Obsoletes:      kernel-ogc-core = %{old_evr_kwe1}
 
 %description core
 The OGC kernel core package. It provides the kernel image, System.map,
@@ -71,7 +68,8 @@ Provides:       installonlypkg(kernel-module)
 Provides:       kernel-ogc-modules-uname-r = %{kverstr}
 Requires:       /bin/sh
 Requires:       kmod
-Obsoletes:      kernel-ogc-modules = %{old_unsigned_evr}
+Obsoletes:      kernel-ogc-modules = %{old_evr_base}
+Obsoletes:      kernel-ogc-modules = %{old_evr_kwe1}
 
 %description modules
 Kernel modules matching the OGC kernel core package.
@@ -92,7 +90,8 @@ Requires:       kernel-ogc-core = %{evr}
 Requires:       make
 Requires:       openssl-devel
 Requires:       perl-interpreter
-Obsoletes:      kernel-ogc-devel = %{old_unsigned_evr}
+Obsoletes:      kernel-ogc-devel = %{old_evr_base}
+Obsoletes:      kernel-ogc-devel = %{old_evr_kwe1}
 
 %description devel
 Headers, Makefiles and build metadata for building out-of-tree modules
@@ -174,9 +173,9 @@ fi
 /lib/modules/%{kverstr}/source
 
 %changelog
-* Thu Dec 31 2026 Fedora KWEEMIX <noreply@example.invalid> - 7.3.9-ogc2.1.fc45.kwe1
-- Repackage the Universal Blue-signed OGC Fedora 45 kernel binaries as kernel-ogc
-- Replace the old unsigned 45-10 kernel-ogc EVR for the same kernel release
+* Thu Dec 31 2026 Fedora KWEEMIX <noreply@example.invalid> - 7.3.9-ogc2.1.fc45.kwe2
+- Revert to the original unsigned upstream OGC kernel binaries
+- Obsolete both the base 45-10 EVR and the withdrawn .kwe1 Secure Boot EVR
 
 * Tue Dec 29 2026 Fedora KWEEMIX <noreply@example.invalid> - 7.3.9-ogc2.1.fc45
 - Repackage OGC Fedora 45 kernel binaries as the kernel-ogc family

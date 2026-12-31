@@ -1,6 +1,6 @@
 Name:           fedora-kwe-remix-kernel
 Version:        45
-Release:        11%{?dist}
+Release:        12%{?dist}
 Summary:        Boot defaults, version locks, and maintenance helper for Fedora KWEEMIX
 License:        MIT
 URL:            https://github.com/fedora-kwe-remix/fedora-kwe-remix
@@ -9,7 +9,6 @@ Source1:        ensure-ogc-default
 Source2:        fedora-kwe-remix-kernel-default.service
 Source3:        remix-update.pub
 Source4:        kwe
-Source5:        ublue-kernel-signing.der
 BuildArch:      noarch
 
 Requires:       dnf5
@@ -17,7 +16,6 @@ Requires:       dnf5-plugins
 Requires:       grubby
 Requires:       kernel-ogc
 Requires:       minisign
-Requires:       mokutil
 Requires:       python3
 
 %description
@@ -46,7 +44,6 @@ install -Dpm0755 %{SOURCE4} %{buildroot}%{_bindir}/kwe
 install -Dpm0755 %{SOURCE1} %{buildroot}%{_libexecdir}/fedora-kwe-remix/ensure-ogc-default
 install -Dpm0644 %{SOURCE2} %{buildroot}%{_unitdir}/fedora-kwe-remix-kernel-default.service
 install -Dpm0644 %{SOURCE3} %{buildroot}%{_datadir}/fedora-kwe-remix/remix-update.pub
-install -Dpm0644 %{SOURCE5} %{buildroot}%{_datadir}/fedora-kwe-remix/uefi-kernel-signing.der
 
 # Vendor-enabled unit (no systemctl call needed inside the installer chroot).
 install -d %{buildroot}%{_unitdir}/multi-user.target.wants
@@ -60,13 +57,11 @@ ln -s ../fedora-kwe-remix-kernel-default.service \
 %{_unitdir}/fedora-kwe-remix-kernel-default.service
 %{_unitdir}/multi-user.target.wants/fedora-kwe-remix-kernel-default.service
 %{_datadir}/fedora-kwe-remix/remix-update.pub
-%{_datadir}/fedora-kwe-remix/uefi-kernel-signing.der
 
 %changelog
-* Thu Dec 31 2026 Fedora KWEEMIX <noreply@example.invalid> - 45-11
-- Ship the Universal Blue kernel-signing certificate and require mokutil
-- Add 'remixctl secureboot status/enroll' and Secure Boot-aware boot defaults
-- Update to remixctl 45-11
+* Thu Dec 31 2026 Fedora KWEEMIX <noreply@example.invalid> - 45-12
+- Revert the Universal Blue Secure Boot kernel experiment back to the 45-10
+  Secure Boot-off behavior and bump remixctl to 45-12
 
 * Wed Dec 30 2026 Fedora KWEEMIX <noreply@example.invalid> - 45-10
 - Rebrand helper output to Fedora KWEEMIX and bump remixctl to 45-10

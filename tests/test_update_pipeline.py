@@ -326,30 +326,6 @@ class UpdatePipelineTest(unittest.TestCase):
             )
         self.assertFalse(updated)
 
-    def test_secureboot_enrollment_uses_mokutil_hash_file(self):
-        cert = self.path / "cert.der"
-        cert.write_bytes(b"fake der")
-        original_run = self.mod.run
-        calls = []
-
-        def fake_run(command, *, capture=False, check=True, timeout=None):
-            calls.append(command)
-            if "--generate-hash=kweemix" in command:
-                return subprocess.CompletedProcess(command, 0, "$6$fakehash\n", "")
-            return subprocess.CompletedProcess(command, 0, "", "")
-
-        with mock.patch.object(self.mod.shutil, "which", return_value="/usr/bin/mokutil"), \
-             mock.patch.object(self.mod, "secure_boot_enabled", return_value=True), \
-             mock.patch.object(self.mod, "kernel_cert_enrolled", return_value=False), \
-             mock.patch.object(self.mod, "require_root", lambda: None), \
-             mock.patch.object(self.mod, "run", side_effect=fake_run):
-            self.mod.queue_kernel_cert_enrollment(cert, "kweemix")
-
-        import_call = next(c for c in calls if "--import" in c)
-        self.assertEqual(import_call[:3], ["/usr/bin/mokutil", "--import", str(cert)])
-        self.assertIn("--hash-file", import_call)
-        self.assertTrue(import_call[-1].startswith("/tmp/kwe-mok-hash-"))
-
     def test_manifest_generator_from_rpm(self):
         if shutil.which("rpmbuild") is None:
             self.skipTest("rpmbuild is not installed")

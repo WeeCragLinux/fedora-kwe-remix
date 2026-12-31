@@ -42,25 +42,16 @@ for rpm in "${meta_rpm[0]}" "${core_rpm[0]}" "${modules_rpm[0]}" "${devel_rpm[0]
     ( cd "$STAGE" && rpm2cpio "$rpm" | cpio -idmu --quiet )
 done
 
-# The RPMs come from Universal Blue's signed akmods OGC build. Verify the
-# kernel image before repackaging it; never sign locally with a KWEEMIX key.
-CERT="$ROOT/packaging/ublue-kernel-signing.der"
-PEM="$STAGE/.ublue-kernel-signing.pem"
-KVER="$rpmver-$rpmrel.x86_64"
-openssl x509 -inform DER -in "$CERT" -out "$PEM"
-sbverify --cert "$PEM" "$STAGE/lib/modules/$KVER/vmlinuz"
-rm -f "$PEM"
-
 cp "$PKG/kernel-ogc.spec" "$TOP/SPECS/kernel-ogc.spec"
 cp "$PKG/SOURCE-OFFER.txt" "$TOP/SOURCES/SOURCE-OFFER.txt"
 rm -f "$TOP"/RPMS/x86_64/kernel-ogc-*.rpm
 
-echo "Building kernel-ogc $rpmver-$rpmrel.kwe${KWE_OGC_RELEASE:-1} from Universal Blue-signed OGC binaries..."
+echo "Building kernel-ogc $rpmver-$rpmrel.kwe2 from OGC binaries..."
 rpmbuild -bb \
     --define "_topdir $TOP" \
     --define "ogc_version $rpmver" \
     --define "ogc_release $rpmrel" \
-    --define "kwe_release ${KWE_OGC_RELEASE:-1}" \
+    --define "kwe_release 2" \
     --define "ogc_stage $STAGE" \
     "$TOP/SPECS/kernel-ogc.spec"
 

@@ -69,8 +69,7 @@ if [ ! -x "$COSIGN" ]; then
 fi
 echo "cosign: $(sha256sum "$COSIGN" | awk '{print $1}')"
 
-# 4. Verify and download the Universal Blue-signed OGC Fedora kernel artifact,
-# then cache the four kernel RPMs that build-ogc-rpms.sh repackages as
-# kernel-ogc*. Image/signature and certificate checks are performed by
-# fetch-ogc-rpms.py.
+# 4. Verify and download the OGC Fedora kernel artifact, then cache the four
+# RPMs that build-ogc-rpms.sh repackages as kernel-ogc*. Signature and digest
+# checks are performed by fetch-ogc-rpms.py.
 python3 "$ROOT/scripts/fetch-ogc-rpms.py" --root "$ROOT"

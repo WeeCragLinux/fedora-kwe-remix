@@ -1,13 +1,15 @@
 #!/usr/bin/env python3
-"""Fetch and verify the Universal Blue-signed OGC kernel RPMs.
+"""Fetch and verify the OGC Fedora kernel RPMs used for kernel-ogc repackaging.
 
-Runs inside the devbox build environment. Verifies the Universal Blue akmods
-OCI image with cosign using the pinned public key, downloads the pinned image
-digest with skopeo, extracts the four OGC kernel RPMs, and verifies the signed
-vmlinuz against the pinned Universal Blue kernel-signing certificate.
+Runs inside the devbox build environment. Downloads the cosign binary once,
+verifies the OGC OCI artifact signature, pulls the artifact with skopeo, checks
+that the downloaded manifest hash equals the verified digest, and keeps only
+the four OGC RPMs needed for the kernel-ogc family:
 
-Universal Blue signs the OGC kernel with the same kernel-signing key used by
-Bazzite/Universal Blue. KWEEMIX repackages those signed binaries as kernel-ogc.
+    kernel, kernel-core, kernel-modules, kernel-devel
+
+The optional kernel-devel-matched, kernel-headers and kernel tools/perf RPMs
+from the OGC artifact are intentionally ignored.
 """
 
 from __future__ import annotations
@@ -17,21 +19,15 @@ import hashlib
 import json
 import os
 import re
-import shlex
 import shutil
 import subprocess
 import sys
-import tarfile
 import tempfile
 from datetime import datetime, timezone
 from pathlib import Path
 
-WANTED = ("kernel", "kernel-core", "kernel-modules", "kernel-devel")
+WANTED = ("kernel-devel", "kernel-modules", "kernel-core", "kernel")
 RPM_MAGIC = b"\xed\xab\xee\xdb"
-RELEASE_PATH = re.compile(
-    r"^kernel-rpms/(kernel|kernel-core|kernel-modules|kernel-devel)"
-    r"-([0-9][A-Za-z0-9._+~-]*\.x86_64)\.rpm$"
-)
 
 
 def sha256_file(path: Path) -> str:
@@ -42,10 +38,8 @@ def sha256_file(path: Path) -> str:
     return digest.hexdigest()
 
 
-def run(
-    command: list[str], *, check: bool = True
-) -> subprocess.CompletedProcess[str]:
-    proc = subprocess.run(command, text=True, capture_output=True)
+def run(command: list[str], *, capture: bool = True, check: bool = True) -> subprocess.CompletedProcess[str]:
+    proc = subprocess.run(command, text=True, capture_output=capture)
     if check and proc.returncode != 0:
         detail = (proc.stderr or proc.stdout or "").strip()
         raise RuntimeError(
@@ -65,7 +59,7 @@ def ensure_cosign(root: Path, config: dict) -> Path:
         return binary
     binary.parent.mkdir(parents=True, exist_ok=True)
     tmp = binary.with_suffix(".download")
-    print("Downloading cosign for Universal Blue verification...", flush=True)
+    print("Downloading cosign for OGC verification...", flush=True)
     run(
         [
             "curl", "-fL", "--retry", "3", "--retry-delay", "2",
@@ -82,128 +76,40 @@ def ensure_cosign(root: Path, config: dict) -> Path:
     return binary
 
 
-def verify_image(
-    image: str, cosign: Path, public_key: Path
-) -> str:
-    proc = run([str(cosign), "verify", "--key", str(public_key), image])
-    try:
-        payload = json.loads(proc.stdout)
-    except json.JSONDecodeError as exc:
-        raise RuntimeError(f"cosign returned invalid JSON: {exc}") from exc
-    if not isinstance(payload, list) or not payload:
-        raise RuntimeError("cosign returned no verified signatures")
-
-    digests: set[str] = set()
-    for entry in payload:
-        if not isinstance(entry, dict):
-            continue
-        critical = entry.get("critical")
-        if not isinstance(critical, dict):
-            continue
-        image_info = critical.get("image")
-        if not isinstance(image_info, dict):
-            continue
-        digest = image_info.get("docker-manifest-digest")
-        if isinstance(digest, str) and digest.startswith("sha256:"):
-            digests.add(digest)
-    if len(digests) != 1:
-        raise RuntimeError(
-            f"cosign verified an unexpected set of image digests: {sorted(digests)}"
-        )
-    return digests.pop()
-
-
-def extract_rpms(
-    image: str, digest: str, oci_dir: Path, work: Path
-) -> dict[str, Path]:
-    repository = image.rsplit(":", 1)[0] if ":" in image.rsplit("/", 1)[-1] else image
-    run(
+def verify(config: dict, cosign: Path) -> tuple[str, str | None]:
+    repository = str(config["repository"])
+    digest = str(config.get("digest") or "").strip()
+    if digest:
+        if not re.fullmatch(r"sha256:[0-9a-f]{64}", digest):
+            raise RuntimeError(f"invalid digest in source config: {digest}")
+        reference = f"{repository}@{digest}"
+        tag: str | None = None
+    else:
+        tag = str(config["tag"])
+        reference = f"{repository}:{tag}"
+    proc = run(
         [
-            "skopeo", "copy", "--retry-times", "3",
-            f"docker://{repository}@{digest}", f"dir:{oci_dir}",
+            str(cosign), "verify",
+            "--certificate-identity-regexp", str(config["cosign_identity_regexp"]),
+            "--certificate-oidc-issuer", str(config["cosign_issuer"]),
+            reference,
         ]
     )
-    manifest = json.loads((oci_dir / "manifest.json").read_text(encoding="utf-8"))
-    layers = manifest.get("layers")
-    if not isinstance(layers, list) or not layers:
-        raise RuntimeError("akmods image has no layers")
-
-    selected: dict[str, tuple[str, str, bytes]] = {}
-    for layer in layers:
-        layer_digest = str(layer.get("digest", ""))
-        if not layer_digest.startswith("sha256:"):
-            continue
-        blob = oci_dir / layer_digest.split(":", 1)[1]
-        if not blob.is_file():
-            continue
-        with tarfile.open(blob, "r:*") as archive:
-            for member in archive.getmembers():
-                if not member.isfile():
-                    continue
-                match = RELEASE_PATH.fullmatch(member.name.lstrip("./"))
-                if not match:
-                    continue
-                wanted, version_arch = match.groups()
-                if wanted in selected:
-                    raise RuntimeError(
-                        f"expected exactly one {wanted} RPM in akmods image, "
-                        f"found more than one"
-                    )
-                handle = archive.extractfile(member)
-                if handle is None:
-                    raise RuntimeError(f"cannot read {member.name} from image")
-                data = handle.read()
-                if data[:4] != RPM_MAGIC:
-                    raise RuntimeError(f"{member.name} is not a raw RPM")
-                selected[wanted] = (member.name, version_arch, data)
-
-    missing = [wanted for wanted in WANTED if wanted not in selected]
-    if missing:
-        raise RuntimeError(f"missing kernel RPMs in akmods image: {missing}")
-    versions = {version_arch for _, version_arch, _ in selected.values()}
-    if len(versions) != 1:
-        raise RuntimeError(f"akmods kernel RPMs have mismatched versions: {sorted(versions)}")
-
-    paths: dict[str, Path] = {}
-    for wanted in WANTED:
-        _member, version_arch, data = selected[wanted]
-        filename = f"{wanted}-{version_arch}.rpm"
-        destination = work / filename
-        destination.write_bytes(data)
-        paths[wanted] = destination
-    return paths
+    entries = json.loads(proc.stdout)
+    digests = {
+        entry.get("critical", {}).get("image", {}).get("docker-manifest-digest")
+        for entry in entries
+    }
+    digests.discard(None)
+    if len(digests) != 1:
+        raise RuntimeError(f"expected one verified digest for {reference}, got {digests}")
+    verified = digests.pop()
+    if digest and verified != digest:
+        raise RuntimeError(f"cosign verified {verified}, expected pinned digest {digest}")
+    return verified, tag
 
 
-def verify_signed_kernel(
-    root: Path, config: dict, core_rpm: Path, work: Path
-) -> str:
-    cert = root / str(config["kernel_signing_cert"])
-    expected_cert = str(config["kernel_signing_cert_sha256"]).lower()
-    if not cert.is_file():
-        raise RuntimeError(f"missing Universal Blue kernel certificate: {cert}")
-    if sha256_file(cert) != expected_cert:
-        raise RuntimeError("Universal Blue kernel certificate SHA-256 mismatch")
-
-    kver = rpm_field(core_rpm, "%{VERSION}-%{RELEASE}.%{ARCH}")
-    module_path = f"./lib/modules/{kver}/vmlinuz"
-    script = (
-        f"rpm2cpio {shlex.quote(str(core_rpm))} | "
-        f"cpio -i --to-stdout --quiet {shlex.quote(module_path)}"
-    )
-    proc = subprocess.run(["bash", "-lc", script], capture_output=True)
-    if proc.returncode != 0 or not proc.stdout:
-        detail = proc.stderr.decode("utf-8", "replace").strip()
-        raise RuntimeError(f"could not extract vmlinuz from {core_rpm.name}: {detail}")
-    vmlinuz = work / "vmlinuz.signed"
-    vmlinuz.write_bytes(proc.stdout)
-
-    pem = work / "ublue-kernel-signing.pem"
-    run(["openssl", "x509", "-inform", "DER", "-in", str(cert), "-out", str(pem)])
-    run(["sbverify", "--cert", str(pem), str(vmlinuz)])
-    return kver
-
-
-def cached_ok(outdir: Path, digest: str, config: dict) -> bool:
+def existing_ok(outdir: Path, digest: str) -> bool:
     meta_path = outdir / "source.json"
     if not meta_path.is_file():
         return False
@@ -212,10 +118,6 @@ def cached_ok(outdir: Path, digest: str, config: dict) -> bool:
     except json.JSONDecodeError:
         return False
     if meta.get("verified_manifest_digest") != digest:
-        return False
-    if meta.get("kernel_signing_cert_sha256") != config["kernel_signing_cert_sha256"]:
-        return False
-    if meta.get("cosign_public_key_sha256") != config["cosign_public_key_sha256"]:
         return False
     packages = meta.get("packages", [])
     if len(packages) != len(WANTED):
@@ -233,58 +135,94 @@ def main() -> int:
     args = parser.parse_args()
     root = Path(args.root).resolve()
 
-    config_path = root / "packages/fedora-kwe-remix-ogc-kernel/source.json"
-    config = json.loads(config_path.read_text(encoding="utf-8"))
+    source_config_path = root / "packages/fedora-kwe-remix-ogc-kernel/source.json"
+    config = json.loads(source_config_path.read_text(encoding="utf-8"))
     cache = root / "build/cache"
     outdir = cache / "ogc-rpms"
     outdir.mkdir(parents=True, exist_ok=True)
+
+    cosign = ensure_cosign(root, config)
+    print(f"Verifying {config['repository']} ...", flush=True)
+    digest, tag = verify(config, cosign)
+    print(f"Verified OGC manifest: {digest}", flush=True)
+
+    if existing_ok(outdir, digest):
+        print(f"OGC RPM cache already matches {digest}", flush=True)
+        return 0
+
     work = Path(tempfile.mkdtemp(prefix="ogc-fetch-", dir=str(cache)))
+    oci_dir = work / "oci"
     try:
-        cosign = ensure_cosign(root, config)
+        print("Downloading verified OGC artifact with skopeo...", flush=True)
+        run(
+            [
+                "skopeo", "copy", "--retry-times", "3",
+                f"docker://{config['repository']}@{digest}", f"dir:{oci_dir}",
+            ]
+        )
+        manifest_path = oci_dir / "manifest.json"
+        actual_manifest = "sha256:" + sha256_file(manifest_path)
+        if actual_manifest != digest:
+            raise RuntimeError(
+                f"downloaded manifest hash {actual_manifest} does not match verified {digest}"
+            )
+        manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+        layers = manifest.get("layers", [])
 
-        public_key = root / str(config["cosign_public_key"])
-        expected_pubkey = str(config["cosign_public_key_sha256"]).lower()
-        if not public_key.is_file():
-            raise RuntimeError(f"missing Universal Blue cosign public key: {public_key}")
-        if sha256_file(public_key) != expected_pubkey:
-            raise RuntimeError("Universal Blue cosign public key SHA-256 mismatch")
+        selected: dict[str, tuple[str, dict]] = {}
+        for wanted in WANTED:
+            matches = []
+            for layer in layers:
+                title = os.path.basename(
+                    str(layer.get("annotations", {}).get("org.opencontainers.image.title", ""))
+                )
+                if not re.fullmatch(r"[A-Za-z0-9._+~-]+\.rpm", title):
+                    continue
+                rest = title[len(wanted) + 1 :]
+                if title.startswith(wanted + "-") and rest[:1].isdigit():
+                    matches.append((title, layer))
+            if len(matches) != 1:
+                raise RuntimeError(
+                    f"expected exactly one {wanted} RPM in OGC artifact, found {len(matches)}"
+                )
+            selected[wanted] = matches[0]
 
-        image = f"{config['repository']}:{config['tag']}"
-        print(f"Verifying Universal Blue image {image} ...", flush=True)
-        digest = verify_image(image, cosign, public_key)
-        print(f"Verified Universal Blue image digest: {digest}", flush=True)
-
-        if cached_ok(outdir, digest, config):
-            print("Universal Blue OGC RPM cache already matches verified image", flush=True)
-            return 0
-
-        rpms = extract_rpms(image, digest, work / "oci", work)
-        kver = verify_signed_kernel(root, config, rpms["kernel-core"], work)
-
-        metadata = {
-            "schema": 2,
-            "fetched_at": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
-            "source": config["source"],
-            "repository": config["repository"],
-            "tag": config["tag"],
-            "image": image,
-            "verified_manifest_digest": digest,
-            "cosign_public_key_sha256": expected_pubkey,
-            "kernel_signing_cert_sha256": str(config["kernel_signing_cert_sha256"]).lower(),
-            "kernel_release": kver,
-            "packages": [],
-        }
         packages = []
         for wanted in WANTED:
-            path = rpms[wanted]
+            filename, layer = selected[wanted]
+            layer_digest = str(layer.get("digest", ""))
+            if not layer_digest.startswith("sha256:"):
+                raise RuntimeError(f"unexpected layer digest for {filename}: {layer_digest}")
+            blob = oci_dir / layer_digest.split(":", 1)[1]
+            if not blob.is_file():
+                raise RuntimeError(f"missing downloaded layer for {filename}")
+            with blob.open("rb") as handle:
+                if handle.read(4) != RPM_MAGIC:
+                    raise RuntimeError(f"layer for {filename} is not a raw RPM")
             packages.append({
-                "filename": path.name,
-                "sha256": sha256_file(path),
-                "nevra": rpm_field(path, "%{NAME}-%{VERSION}-%{RELEASE}.%{ARCH}"),
+                "filename": filename,
+                "sha256": sha256_file(blob),
             })
-        packages.sort(key=lambda item: item["filename"])
-        metadata["packages"] = packages
+            shutil.copyfile(blob, work / filename)
 
+        # Verify every RPM is readable and collect OGC's kernel release.
+        metadata = {
+            "schema": 1,
+            "fetched_at": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+            "repository": config["repository"],
+            "tag": tag,
+            "verified_manifest_digest": digest,
+            "packages": [],
+        }
+        for item in sorted(packages, key=lambda p: p["filename"]):
+            path = work / item["filename"]
+            nevra = rpm_field(path, "%{NAME}-%{VERSION}-%{RELEASE}.%{ARCH}")
+            metadata["packages"].append({**item, "nevra": nevra})
+
+        core = next(p for p in packages if p["filename"].startswith("kernel-core-"))
+        metadata["kernel_release"] = rpm_field(work / core["filename"], "%{VERSION}-%{RELEASE}.%{ARCH}")
+
+        # Replace the cache contents only after the complete new set is ready.
         for old in outdir.glob("*.rpm"):
             old.unlink()
         for item in packages:
@@ -292,7 +230,7 @@ def main() -> int:
         (outdir / "source.json").write_text(
             json.dumps(metadata, indent=2) + "\n", encoding="utf-8"
         )
-        print(f"Cached signed OGC RPMs ({kver}) in {outdir.relative_to(root)}", flush=True)
+        print(f"Cached OGC RPMs ({metadata['kernel_release']}) in {outdir.relative_to(root)}", flush=True)
         return 0
     finally:
         shutil.rmtree(work, ignore_errors=True)

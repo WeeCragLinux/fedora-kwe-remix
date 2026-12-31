@@ -1,9 +1,6 @@
 #!/bin/bash
-# Keep the newest installed OGC kernel as the default boot entry when it is
-# trusted by the current firmware trust state. When UEFI Secure Boot is enabled
-# but the Universal Blue kernel-signing certificate is not yet enrolled, keep
-# the stock Fedora kernel as the default so the machine remains bootable.
-# The stock kernel and any older OGC kernels remain selectable in GRUB.
+# Keep the newest installed OGC kernel as the default boot entry.
+# The stock Fedora kernel and any older OGC kernels remain selectable in GRUB.
 # This script is intentionally best-effort and always exits 0 so it is safe to
 # call from a systemd oneshot unit and from remixctl after a package transaction.
 
@@ -15,32 +12,6 @@ GRUBBY=/usr/sbin/grubby
 [ -x "$GRUBBY" ] || GRUBBY=/usr/bin/grubby
 [ -x "$GRUBBY" ] || exit 0
 [ -d /boot ] || exit 0
-
-CERT="${KWE_UEFI_CERT_PATH:-/usr/share/fedora-kwe-remix/uefi-kernel-signing.der}"
-MOKUTIL=/usr/bin/mokutil
-[ -x "$MOKUTIL" ] || MOKUTIL=/usr/sbin/mokutil
-
-secureboot_enabled=0
-if [ -x "$MOKUTIL" ] && "$MOKUTIL" --sb-state 2>/dev/null | grep -qi 'SecureBoot enabled'; then
-    secureboot_enabled=1
-fi
-
-if [ "$secureboot_enabled" -eq 1 ]; then
-    if [ ! -f "$CERT" ] || ! "$MOKUTIL" --test-key "$CERT" >/dev/null 2>&1; then
-        # The OGC kernel is not trusted yet. Prefer the newest stock Fedora
-        # kernel, which is signed by Fedora and trusted by Fedora's shim.
-        stock_kver="$(ls -1 /boot/vmlinuz-* 2>/dev/null \
-            | sed 's#^.*/vmlinuz-##' \
-            | grep -Ev -- '-ogc[0-9]' \
-            | grep -Ev '(^|-)0-rescue|rescue' \
-            | sort -V \
-            | tail -n 1)"
-        if [ -n "$stock_kver" ] && [ -e "/boot/vmlinuz-$stock_kver" ]; then
-            "$GRUBBY" --set-default="/boot/vmlinuz-$stock_kver" >/dev/null 2>&1 || :
-        fi
-        exit 0
-    fi
-fi
 
 kver="$(ls -1 /boot/vmlinuz-* 2>/dev/null \
     | sed 's#^.*/vmlinuz-##' \

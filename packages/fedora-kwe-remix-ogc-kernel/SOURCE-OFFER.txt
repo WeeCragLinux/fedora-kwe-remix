@@ -1,38 +1,25 @@
 Source offer / provenance for the Fedora KWEEMIX kernel-ogc packages
 ====================================================================
 
-These packages contain binaries from the Open Gaming Collective (OGC) kernel,
-signed for UEFI Secure Boot by Universal Blue and repackaged by Fedora KWEEMIX.
+These packages contain binaries from the Open Gaming Collective (OGC) kernel.
 
-Upstream projects:
-  OGC kernel:     https://github.com/OpenGamingCollective/linux
-  OGC packaging:  https://github.com/OpenGamingCollective/kernel-packages
-  UB akmods:      https://github.com/ublue-os/akmods
-
-Signed artifact used for this build:
-  ghcr.io/ublue-os/akmods:ogc-45-x86_64
+Upstream project: https://github.com/OpenGamingCollective/linux
+Upstream packaging: https://github.com/OpenGamingCollective/kernel-packages
+Upstream release artifact used for this build:
+  ghcr.io/opengamingcollective/kernel-packages-fedora:latest-fc45
   Kernel release: 7.3.9-ogc2.1.fc45.x86_64 (verified at build time)
-  Universal Blue kernel-signing certificate SHA-256:
-    4e5c68474cb133fd8984d9599762cece9100c3e6cd8a9709aeaabd85dd9e70d1
-
-Universal Blue signs the OGC kernel image with the Universal Blue kernel
-signing key used by Bazzite. Fedora KWEEMIX does not possess that private key
-and does not add a KWEEMIX Secure Boot key.
 
 The binaries are redistributed under the GNU General Public License version 2.
 The corresponding source is available from:
   https://github.com/OpenGamingCollective/linux/releases/tag/v7.3.9-ogc2.1
 and the packaging recipes from:
   https://github.com/OpenGamingCollective/kernel-packages
-  https://github.com/ublue-os/akmods
 
 Fedora KWEEMIX changes from upstream packaging:
   * package names are kernel-ogc, kernel-ogc-core, kernel-ogc-modules and
     kernel-ogc-devel instead of kernel, kernel-core, kernel-modules and
     kernel-devel, so they can coexist with Fedora's stock kernel packages;
   * kernel-ogc-devel-matched, kernel-ogc-headers and kernel tools/perf
-    subpackages are not shipped in this repackaged family;
-  * the RPM release gets a .kweN suffix for remix update delivery.
+    subpackages are not shipped in this repackaged family.
 
-No kernel code or module was modified by Fedora KWEEMIX in this repackaging
-step. The kernel image signature was added by Universal Blue's build pipeline.
+No kernel binary or module was modified in this repackaging step.

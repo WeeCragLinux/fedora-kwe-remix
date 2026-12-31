@@ -51,7 +51,6 @@ copy_kernel() {
        "$pkg/fedora-kwe-remix-kernel-default.service" \
        "$pkg/kwe" \
        "$ROOT/packaging/remix-update.pub" \
-       "$ROOT/packaging/ublue-kernel-signing.der" \
        "$TOP/SOURCES/"
     cp "$pkg/fedora-kwe-remix-kernel.spec" "$TOP/SPECS/"
 }

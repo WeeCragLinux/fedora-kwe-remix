@@ -25,7 +25,6 @@ weecrag-kwe-welcome
 git
 fastfetch
 minisign
-mokutil
 %end
 
 %post --log=/var/log/fedora-kwe-remix-ks-post.log
@@ -41,22 +40,9 @@ fi
 if command -v grub2-mkconfig >/dev/null 2>&1; then
     grub2-mkconfig -o /boot/grub2/grub.cfg >/dev/null 2>&1 || :
 fi
-# If Secure Boot is enabled, queue enrollment of the Universal Blue kernel
-# signing certificate. The boot guard keeps the signed stock Fedora kernel as
-# default until that certificate is enrolled, then selects the newest OGC
-# kernel. The one-time MokManager password is kweemix.
-kwe_uefi_cert=/usr/share/fedora-kwe-remix/uefi-kernel-signing.der
-if command -v mokutil >/dev/null 2>&1 &&
-   mokutil --sb-state 2>/dev/null | grep -q 'SecureBoot enabled'; then
-    if [ ! -f "$kwe_uefi_cert" ] || ! mokutil --test-key "$kwe_uefi_cert" >/dev/null 2>&1; then
-        if [ -x /usr/bin/remixctl ]; then
-            /usr/bin/remixctl secureboot enroll --password kweemix \
-                >/var/log/fedora-kwe-remix-mok-enroll.log 2>&1 || :
-        fi
-    fi
-fi
-if [ -x /usr/libexec/fedora-kwe-remix/ensure-ogc-default ]; then
-    /usr/libexec/fedora-kwe-remix/ensure-ogc-default || :
+ogc_kver="$(ls -1 /boot/vmlinuz-*-ogc* 2>/dev/null | sed 's#^.*/vmlinuz-##' | grep -E -- '-ogc[0-9]' | sort -V | tail -n 1)"
+if [ -n "$ogc_kver" ] && [ -e "/boot/vmlinuz-$ogc_kver" ] && command -v grubby >/dev/null 2>&1; then
+    grubby --set-default="/boot/vmlinuz-$ogc_kver" || :
 fi
 # Version-lock remix-managed packages (remix packages, KineticWE, kernel-ogc*)
 # so ordinary DNF upgrades cannot move them; stock Fedora kernel stays unlocked.
