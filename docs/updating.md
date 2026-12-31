@@ -13,6 +13,8 @@ flatpak update                 # user-installed Flatpak apps
 sudo kwe update                # normal DNF + Flatpak updates, then signed remix updates
 sudo kwe status                # kernels, packages, locks, update source/key/state
 sudo kwe lock                  # reapply locks for installed remix packages
+sudo kwe secureboot status     # Secure Boot and Universal Blue MOK state
+sudo kwe secureboot enroll     # queue Universal Blue kernel key enrollment
 ```
 
 `kwe` is the short wrapper installed by `fedora-kwe-remix-kernel`; it forwards
@@ -121,9 +123,38 @@ Upstream KineticWE COPR builds and normal DNF upgrades cannot move locked
 KineticWE packages automatically. A KineticWE update reaches users only after
 a signed draft release including KineticWE is reviewed and published.
 
-OGC kernel updates are built from verified upstream artifacts and published as
-draft GitHub Releases for maintainer review. A maintainer must manually publish
-the draft before users receive it.
+OGC kernel updates are built from Universal Blue's verified signed OGC
+artifacts and published as draft GitHub Releases for maintainer review. A
+maintainer must manually publish the draft before users receive it.
+
+## Secure Boot and the Universal Blue kernel key
+
+`kernel-ogc` is repackaged from Universal Blue's signed OGC kernel build. The
+kernel-signing certificate is installed by `fedora-kwe-remix-kernel` at:
+
+```text
+/usr/share/fedora-kwe-remix/uefi-kernel-signing.der
+```
+
+The certificate is Universal Blue's kernel-signing key (the same key used by
+Bazzite), not a KWEEMIX-generated key. KWEEMIX does not possess the matching
+private key and cannot sign OGC kernels itself.
+
+- `sudo kwe secureboot status` shows firmware Secure Boot state, whether the
+  certificate is installed, and whether the MOK is enrolled.
+- `sudo kwe secureboot enroll` queues the certificate with `mokutil`. You set a
+  one-time password, reboot, and complete the MokManager screen.
+- If Secure Boot is enabled and the certificate is not enrolled, the boot guard
+  keeps the newest Fedora-signed stock kernel as the GRUB default. Once the
+  certificate is enrolled, the guard selects the newest OGC kernel again.
+- `sudo kwe update` delivers the signed OGC kernel and the certificate package,
+  but does not silently enroll the key or change firmware settings.
+- Do not enroll additional unrecognized MOK keys for EAC v2. EAC v2 checks all
+  enrolled MOKs, and extra custom keys can cause it to fail even when booting
+  the signed OGC kernel. Enroll Universal Blue's certificate only.
+- EAC v2 additionally depends on firmware/platform features such as TPM 2.0,
+  measured boot, IOMMU, and kernel lockdown. Validate with the LGL EAC v2
+  checker and a real game before treating EAC v2 as supported.
 
 ## Kernel family split
 
@@ -189,9 +220,9 @@ sudo kwe kernel update
 
 prints an informational message explaining that `kernel-ogc` updates are
 delivered through signed remix updates via `sudo kwe update` (or
-`sudo remixctl update`). The OCI
-artifact is only used by the **build pipeline** (`scripts/fetch-ogc-rpms.py`)
-to download, verify, and repackage OGC kernels.
+`sudo remixctl update`). The Universal Blue-signed OCI artifact is only used by
+the **build pipeline** (`scripts/fetch-ogc-rpms.py`) to download, verify, and
+repackage OGC kernels.
 
 ## LGL, browsers, and Flatpak apps
 

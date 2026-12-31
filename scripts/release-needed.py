@@ -14,6 +14,7 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import re
 import subprocess
 import sys
 import urllib.error
@@ -101,6 +102,11 @@ def manifest_package_evrs(manifest: dict[str, Any]) -> dict[str, str]:
     return evrs
 
 
+def base_ogc_evr(evr: str) -> str:
+    """Strip the KWEEMIX .kweN repackaging suffix from a kernel-ogc EVR."""
+    return re.sub(r"\.kwe\d+$", "", evr)
+
+
 def query_kineticwe_evrs() -> dict[str, str]:
     command = [
         "dnf", "-q", "repoquery", "--latest-limit", "1", "--arch", "x86_64",
@@ -156,11 +162,13 @@ def release_needed(
             else kernel_release
         )
         current = actual.get("kernel-ogc")
+        current_base = base_ogc_evr(current or "")
         print(
-            f"Published kernel-ogc EVR: {current}; fetched OGC kernel: {expected}",
+            f"Published kernel-ogc EVR: {current} (base {current_base}); "
+            f"fetched OGC kernel: {expected}",
             file=sys.stderr,
         )
-        return current != expected
+        return current_base != expected
     if component == "kineticwe":
         if not kineticwe_evrs:
             raise RuntimeError("KineticWE package versions are required")

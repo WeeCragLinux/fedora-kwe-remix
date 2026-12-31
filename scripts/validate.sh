@@ -38,6 +38,10 @@ grep -q '^fastfetch$' "$KS" || fail "fastfetch package missing from kickstart"
 grep -q '^fastfetch$' "$ROOT/tests/vm-automated.ks" || fail "fastfetch package missing from test kickstart"
 grep -q '^minisign$' "$KS" || fail "minisign package missing from kickstart"
 grep -q '^minisign$' "$ROOT/tests/vm-automated.ks" || fail "minisign package missing from test kickstart"
+grep -q '^mokutil$' "$KS" || fail "mokutil package missing from kickstart"
+grep -q '^mokutil$' "$ROOT/tests/vm-automated.ks" || fail "mokutil package missing from test kickstart"
+grep -q 'secureboot enroll --password kweemix' "$KS" || fail "kickstart does not queue kernel MOK enrollment"
+grep -q 'ensure-ogc-default' "$KS" || fail "kickstart does not use the Secure Boot-aware boot guard"
 if grep -q '^weecrag-system-loadout$' "$KS"; then
     fail "weecrag-system-loadout must remain an installable choice, not preinstalled"
 fi
@@ -70,7 +74,7 @@ ok "all remix and kernel-ogc RPMs built"
 
 # RPM sanity: required files, parser/dependency invariants, and kernel-ogc split.
 python3 - "$ROOT" <<'PY'
-import glob, os, pathlib, re, subprocess, sys
+import glob, os, pathlib, re, subprocess, sys, tempfile
 root = sys.argv[1]
 def one(pattern, subdir="noarch"):
     paths = glob.glob(os.path.join(root, "build/rpmbuild/RPMS", subdir, pattern))
@@ -184,6 +188,7 @@ for name in [
     "/usr/lib/systemd/system/fedora-kwe-remix-kernel-default.service",
     "/usr/lib/systemd/system/multi-user.target.wants/fedora-kwe-remix-kernel-default.service",
     "/usr/share/fedora-kwe-remix/remix-update.pub",
+    "/usr/share/fedora-kwe-remix/uefi-kernel-signing.der",
 ]:
     assert name in kf, (name, kf)
 embedded_pub = subprocess.check_output(
@@ -191,6 +196,13 @@ embedded_pub = subprocess.check_output(
 )
 assert embedded_pub == (pathlib.Path(root) / "packaging/remix-update.pub").read_bytes(), embedded_pub
 assert b"14756726A54512FD" in embedded_pub, embedded_pub
+embedded_uefi_cert = subprocess.check_output(
+    ["bash", "-c", f"rpm2cpio {remix_kernel} | cpio -i --to-stdout ./usr/share/fedora-kwe-remix/uefi-kernel-signing.der 2>/dev/null"]
+)
+assert embedded_uefi_cert == (pathlib.Path(root) / "packaging/ublue-kernel-signing.der").read_bytes()
+assert "4e5c68474cb133fd8984d9599762cece9100c3e6cd8a9709aeaabd85dd9e70d1" in subprocess.check_output(
+    ["sha256sum", str(pathlib.Path(root) / "packaging/ublue-kernel-signing.der")], text=True
+)
 for forbidden in [
     "/etc/fedora-kwe-remix/kernel.json",
     "/usr/lib/systemd/system/fedora-kwe-remix-firstboot.service",
@@ -198,7 +210,7 @@ for forbidden in [
     assert forbidden not in kf, (forbidden, kf)
 
 req = rpm_requires(remix_kernel)
-for name in ["python3", "dnf5", "dnf5-plugins", "grubby", "kernel-ogc", "minisign"]:
+for name in ["python3", "dnf5", "dnf5-plugins", "grubby", "kernel-ogc", "minisign", "mokutil"]:
     assert name in req, (name, req)
 for forbidden in ["skopeo", "curl"]:
     assert forbidden not in req, (forbidden, req)
@@ -213,6 +225,7 @@ for required in [
     "versionlock.toml", "weecrag-kwe-welcome", "kernel-ogc", "kineticwe",
     "remix-update.pub", "releases/latest/download/remix-update.json",
     "applied-update.json", "perform_remix_update", "minisign",
+    "uefi-kernel-signing.der", "secureboot", "queue_kernel_cert_enrollment",
 ]:
     assert required in remixctl_src, required
 
@@ -227,6 +240,17 @@ assert rpm_name(ogc_meta) == "kernel-ogc"
 assert rpm_name(ogc_core) == "kernel-ogc-core"
 assert rpm_name(ogc_modules) == "kernel-ogc-modules"
 assert rpm_name(ogc_devel) == "kernel-ogc-devel"
+for package in (ogc_meta, ogc_core, ogc_modules, ogc_devel):
+    evr = subprocess.check_output(["rpm", "-qp", "--qf", "%{EVR}", package], text=True)
+    assert evr == "7.3.9-ogc2.1.fc45.kwe1", (package, evr)
+for package, name in (
+    (ogc_meta, "kernel-ogc"),
+    (ogc_core, "kernel-ogc-core"),
+    (ogc_modules, "kernel-ogc-modules"),
+    (ogc_devel, "kernel-ogc-devel"),
+):
+    obsoletes = subprocess.check_output(["rpm", "-qp", "--obsoletes", package], text=True)
+    assert f"{name} = 7.3.9-ogc2.1.fc45" in obsoletes, (package, obsoletes)
 
 core_provides = rpm_provides(ogc_core)
 modules_provides = rpm_provides(ogc_modules)
@@ -249,6 +273,24 @@ assert f"/lib/modules/{kver}/kernel" in module_files, module_files
 assert not any(f.endswith("/vmlinuz") or f.endswith("/config") for f in module_files), module_files
 assert any(f.startswith(f"/usr/src/kernels/{kver}") for f in rpm_files(ogc_devel))
 assert any(f == f"/lib/modules/{kver}/build" for f in rpm_files(ogc_devel))
+
+# The packaged OGC kernel image must carry Universal Blue's Secure Boot signature.
+with tempfile.TemporaryDirectory(prefix="kwe-sbverify-") as sbtmp:
+    vmlinuz = pathlib.Path(sbtmp) / "vmlinuz"
+    pem = pathlib.Path(sbtmp) / "ublue.pem"
+    with vmlinuz.open("wb") as out:
+        subprocess.run(
+            ["bash", "-c",
+             f"rpm2cpio {ogc_core} | cpio -i --to-stdout --quiet ./lib/modules/{kver}/vmlinuz"],
+            stdout=out, check=True,
+        )
+    subprocess.run(
+        ["openssl", "x509", "-inform", "DER", "-in",
+         str(pathlib.Path(root) / "packaging/ublue-kernel-signing.der"),
+         "-out", str(pem)],
+        check=True,
+    )
+    subprocess.run(["sbverify", "--cert", str(pem), str(vmlinuz)], check=True)
 
 core_scripts = rpm_scripts(ogc_core)
 assert f"/bin/kernel-install add {kver}" in core_scripts, core_scripts

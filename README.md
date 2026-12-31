@@ -3,7 +3,13 @@
 A minimal, reproducible **Fedora 45 KWEEMIX** built around:
 
 - **KineticWE** (`theblackdon/kwee` COPR) as the Wayland desktop and greeter
-- the **OGC kernel** packaged as the separate `kernel-ogc*` family
+- the **OGC kernel** packaged as the separate `kernel-ogc*` family, using
+  Universal Blue's UEFI Secure Boot-signed OGC kernel build (the same signing
+  key used by Bazzite)
+- **Secure Boot and MOK enrollment support** for the OGC kernel through
+  `kwe secureboot status` / `kwe secureboot enroll`, with the signed stock
+  Fedora kernel kept as a fallback until the Universal Blue certificate is
+  enrolled
 - **KWE Welcome** (`weecrag-kwe-welcome`), the first-login helper with Tweaks,
   Repositories, Update, Updating Guide, KWE System Loadout install/open,
   First Browser, and Wallpapers sections in a live Noctalia-palette sidebar
@@ -65,9 +71,12 @@ included in the ISO.
     - `kineticwe`, `kineticwe-noctalia`, `xdg-desktop-portal-kwe`,
       `kineticwe-greeter` (installed and version-locked)
   - `minisign` (runtime verifier for signed remix updates)
+  - `mokutil` (MOK enrollment and Secure Boot state)
 - `fedora-kwe-remix-kernel` installs `remixctl`, the `kwe` short wrapper
-  (`sudo kwe update` = `sudo remixctl update`), the boot-default guard, and
-  the minisign public key at `/usr/share/fedora-kwe-remix/remix-update.pub`.
+  (`sudo kwe update` = `sudo remixctl update`), the boot-default guard, the
+  minisign public key at `/usr/share/fedora-kwe-remix/remix-update.pub`, and
+  the Universal Blue kernel-signing certificate at
+  `/usr/share/fedora-kwe-remix/uefi-kernel-signing.der`.
 - `kickstart/fedora-kwe-remix.ks`, which installs:
   - `@core`
   - stock Fedora `kernel` (fallback, not version-locked)
@@ -103,10 +112,39 @@ between Fedora and OGC versions:
   `fedora-kwe-remix-kernel-default.service` keeps the newest
   `/boot/vmlinuz-*-ogc*` entry as default on every boot.
 
-`kernel-ogc*` is currently a **binary repackaging** of OGC's verified Fedora 45
-artifact. The package payload and kernel-install scriptlets match the upstream
-OGC packages, with the package family renamed and the shared
-`kernel-devel-matched` package omitted.
+`kernel-ogc*` is a **binary repackaging** of Universal Blue's signed Fedora 45
+OGC artifact. The package payload and kernel-install scriptlets match the
+upstream OGC packages, with the package family renamed, the RPM release given
+a `.kweN` suffix, and `kernel-ogc-devel-matched` omitted.
+
+### Secure Boot and EAC v2
+
+The OGC `vmlinuz` is signed by **Universal Blue** with the same kernel-signing
+key used by Bazzite. KWEEMIX does not generate or enroll its own Secure Boot
+key. The Universal Blue certificate is shipped in
+`fedora-kwe-remix-kernel` and users enroll that key as a MOK:
+
+```bash
+sudo kwe secureboot status
+sudo kwe secureboot enroll
+# reboot, then complete the MokManager screen
+```
+
+- With Secure Boot enabled and the Universal Blue MOK not yet enrolled, the
+  boot guard keeps the Fedora-signed stock kernel as default so the machine
+  remains bootable.
+- With Secure Boot disabled, the OGC kernel remains the default as before.
+  Enrollment is only required before turning Secure Boot on.
+- On a fresh install with Secure Boot enabled, the kickstart queues the MOK
+  enrollment request with the one-time MokManager password `kweemix`. At the
+  first reboot choose **Enroll MOK**, enter `kweemix`, then continue. The
+  stock kernel boots once, the boot guard switches the default to OGC, and the
+  next reboot uses Secure Boot with the signed OGC kernel.
+- Only the Universal Blue MOK should be enrolled for EAC v2. Additional
+  unrecognized MOK keys can cause EAC v2 checks to fail.
+- EAC v2 also depends on firmware/platform requirements such as TPM 2.0,
+  measured boot, IOMMU, and kernel lockdown; use the LGL EAC v2 checker and a
+  real game test before treating EAC v2 as supported.
 
 ## GRUB theme
 
@@ -203,10 +241,12 @@ installation, and interactive terminal launches run it once per session:
 
 ## Install experience
 
-Boot the ISO in a UEFI VM or on the target machine with Secure Boot **off** and
-network access. **Secure Boot is not supported in this release:** the OGC
-kernel is not signed or enrolled for Secure Boot, so boot and install with
-Secure Boot disabled.
+Boot the ISO in a UEFI VM or on the target machine with network access.
+Secure Boot can stay enabled: the installer uses Fedora's signed shim/GRUB and
+the stock Fedora installer kernel, and the installed OGC kernel is signed by
+Universal Blue. Enroll the Universal Blue MOK certificate as described in
+[Secure Boot and EAC v2](#secure-boot-and-eac-v2). Secure Boot is not supported
+on legacy BIOS systems for the OGC kernel.
 
 The kickstart contains **no storage, bootloader, language, timezone, network,
 root-password, or user commands**. Anaconda stays interactive:
@@ -219,13 +259,17 @@ root-password, or user commands**. Anaconda stays interactive:
   available.
 
 The kickstart only runs a small `%post` after installation to retitle the BLS
-boot entries, install the GRUB theme settings, regenerate `grub.cfg`, make the
-OGC kernel the initial GRUB default, and apply remix version locks. It does not
-partition disks or create users.
+boot entries, install the GRUB theme settings, regenerate `grub.cfg`, queue
+Universal Blue MOK enrollment when Secure Boot is enabled, apply the
+Secure Boot-aware default kernel choice, and apply remix version locks. It
+does not partition disks or create users.
 
-On first boot, KWE Welcome opens once as a first-login popup. KineticWE Greeter
-starts and the installed system is already running from the ISO's
-`kernel-ogc*` packages. There is no first-boot OGC download.
+On a Secure Boot-enabled install, the first boot shows MokManager to enroll the
+Universal Blue certificate (password `kweemix`). The stock Fedora kernel boots
+until enrollment succeeds, then the boot guard makes the signed OGC kernel the
+default. With Secure Boot off, OGC is the default immediately. KWE Welcome
+opens once as a first-login popup, and KineticWE Greeter starts; there is no
+first-boot OGC download.
 
 ## Desktop and wallpaper
 
@@ -348,19 +392,20 @@ The OGC pipeline is:
 
 ```text
 scripts/fetch-ogc-rpms.py
-  verify OGC cosign signature + manifest digest -> skopeo copy -> cache 4 RPMs
+  verify Universal Blue akmods cosign signature + image digest -> skopeo
+  copy -> extract 4 kernel RPMs -> verify vmlinuz with UB kernel cert
 scripts/build-ogc-rpms.sh
-  extract the 4 OGC RPMs -> build unique kernel-ogc* RPMs
+  extract the 4 UB-signed RPMs -> build unique kernel-ogc* RPMs at .kweN
 scripts/build-rpms.sh
   build the remix RPMs (release, wallpapers, desktop, kernel, GRUB theme,
   weecrag-kwe-welcome, and weecrag-system-loadout)
 scripts/build-iso.sh
   embed all RPMs in /kwe-remix-repo -> mkksiso -> rebuild EFI image -> ISO
 scripts/validate.sh
-  validate kickstart, RPM split, public key/update helper, ISO contents, EFI,
-  md5, and run the update-pipeline tests
+  validate kickstart, RPM split, signatures, certificates, update helper, ISO
+  contents, EFI, md5, and run the update-pipeline tests
 scripts/write-manifest.sh
-  record ISO + package + OGC provenance in manifests/fedora-kwe-remix.lock
+  record ISO + package + Universal Blue/OGC provenance in manifests/fedora-kwe-remix.lock
 scripts/make-remix-update-manifest.py
   generate remix-update.json from release RPM assets (signed in CI)
 scripts/release-needed.py / scripts/next-release-sequence.py
@@ -368,7 +413,9 @@ scripts/release-needed.py / scripts/next-release-sequence.py
 ```
 
 `fetch-ogc-rpms.py` uses the cosign binary in `build/cache/bin/cosign` (pinned
-SHA-256) and the GitHub Actions OIDC identity in
+SHA-256), the pinned Universal Blue image-signing public key
+(`packaging/ublue-akmods-cosign.pub`), and the pinned Universal Blue
+kernel-signing certificate (`packaging/ublue-kernel-signing.der`) configured in
 `packages/fedora-kwe-remix-ogc-kernel/source.json`.
 
 ## Repository layout
@@ -389,6 +436,8 @@ fedora-kwe-remix/
 │   └── fedora-kwe-remix-ogc-kernel/
 ├── .github/workflows/       # ci.yml, release.yml (manual release workflow)
 ├── packaging/remix-update.pub  # minisign public key (key ID 14756726A54512FD)
+├── packaging/ublue-kernel-signing.der  # Universal Blue kernel-signing certificate
+├── packaging/ublue-akmods-cosign.pub  # Universal Blue akmods cosign public key
 ├── src/remixctl/remixctl
 ├── scripts/
 │   ├── devbox-setup.sh
@@ -419,7 +468,7 @@ Builds are **not** run on the host. The scripts refuse to run unless
 
 ```bash
 ./build.sh setup      # one-time devbox tooling + COPR repos
-./build.sh fetch      # Fedora Everything ISO + COPR RPMs + cosign/OGC RPMs
+./build.sh fetch      # Fedora Everything ISO + COPR RPMs + cosign/UB OGC RPMs
 ./build.sh iso        # remix RPMs + kernel-ogc RPMs + ISO
 ./build.sh validate   # checks kickstart, RPMs, ISO, EFI, md5
 ./build.sh manifest   # writes manifests/fedora-kwe-remix.lock
@@ -448,10 +497,18 @@ containing `inst.ks=hd:LABEL=FEDORA-KWE-REMIX-45:/fedora-kwe-remix.ks`.
   before using the signed update channel on hardware.
 - The ISO is not committed to git or attached to GitHub Releases; host it
   externally or download the `iso-artifact` workflow artifact (14-day retention).
-- **Secure Boot is not supported yet**: the OGC kernel is not signed/enrolled for
-  Secure Boot; boot and install with Secure Boot off.
-- Nvidia-specific prebuilt OGC modules, EAC v2, and Secure Boot/real-game
-  verification remain deferred.
+- **Secure Boot depends on Universal Blue's signed OGC kernel build**: KWEEMIX
+  does not sign kernels with its own key and only ships the Universal Blue
+  certificate. If Universal Blue has not signed a new OGC kernel, KWEEMIX does
+  not offer it as an EAC-compatible update. Secure Boot OGC booting requires
+  UEFI and enrollment of the Universal Blue MOK.
+- **EAC v2 is not yet validated end-to-end on KWEEMIX**: the Universal Blue
+  signature and MOK key match Bazzite's trust model, but TPM 2.0, measured
+  boot, IOMMU, lockdown, the LGL EAC v2 checker, and a real game test must be
+  verified on target hardware. Additional unrecognized MOK keys can cause EAC
+  v2 failures.
+- Nvidia-specific prebuilt OGC modules and real-game verification remain
+  deferred.
 - SELinux stays enforcing.
 - Third-party packages (including KineticWE and LGL), the Modern Design Theme
   Set / grub2-themes (GPL-3.0), and the wallpaper retain their own licenses

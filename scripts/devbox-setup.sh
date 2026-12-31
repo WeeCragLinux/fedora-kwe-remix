@@ -18,7 +18,11 @@ dnf -y install \
     lorax xorriso isomd5sum createrepo_c rpm-build rpmdevtools \
     dnf-plugins-core dnf5-plugins pykickstart skopeo jq wget tar gzip \
     bzip2 xz rsync genisoimage squashfs-tools gawk grub2-tools-extra \
-    mtools dosfstools minisign
+    mtools dosfstools minisign sbsigntools mokutil openssl \
+    cmake cmake-rpm-macros ninja-build gcc-c++ gtk4-devel gtkmm4.0-devel \
+    libadwaita-devel glib2-devel glibmm2.68-devel json-glib-devel \
+    pkgconf-pkg-config desktop-file-utils appstream xorg-x11-server-Xvfb \
+    python3
 
 for project in theblackdon/kwee linuxgamerlife/lgl-toolkit imput/helium; do
     if ! dnf repolist --enabled 2>/dev/null | grep -q "${project##*/}"; then

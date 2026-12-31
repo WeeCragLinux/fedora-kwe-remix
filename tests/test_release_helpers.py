@@ -154,6 +154,31 @@ class ReleaseHelpersTest(unittest.TestCase):
         self.assertTrue(newer)
         self.assertTrue(first)
 
+    def test_release_needed_ogc_ignores_kwe_release_suffix(self):
+        manifest = {"packages": [{"name": "kernel-ogc", "evr": "7.3.9-ogc2.1.fc45.kwe1"}]}
+        releases = [{"draft": False, "prerelease": False}]
+        with self.captured_stderr():
+            same = self.needed.release_needed(
+                component="ogc",
+                kernel_release="7.3.9-ogc2.1.fc45.x86_64",
+                releases=releases,
+                published_manifest=manifest,
+                kineticwe_evrs=None,
+            )
+            newer = self.needed.release_needed(
+                component="ogc",
+                kernel_release="7.3.12-ogc2.2.fc45.x86_64",
+                releases=releases,
+                published_manifest=manifest,
+                kineticwe_evrs=None,
+            )
+        self.assertFalse(same)
+        self.assertTrue(newer)
+        self.assertEqual(
+            self.needed.base_ogc_evr("7.3.9-ogc2.1.fc45.kwe1"),
+            "7.3.9-ogc2.1.fc45",
+        )
+
     def test_release_needed_kineticwe_comparison(self):
         packages = {
             "kineticwe": "0.2.3-1.fc45",

@@ -11,6 +11,8 @@ Flatpak updates. Stock Fedora kernel packages are not locked.
   remixctl status        show kernel, package families, and locked remix packages
   remixctl kernel status alias for status
   remixctl kernel update explains that kernel-ogc updates come from remixctl update
+  remixctl secureboot status show Secure Boot and kernel MOK enrollment state
+  remixctl secureboot enroll queue Universal Blue kernel certificate enrollment
   remixctl version       show the helper version
 """
 
@@ -31,13 +33,14 @@ import urllib.request
 from datetime import datetime, timezone
 from pathlib import Path
 
-VERSION = "45-10"
+VERSION = "45-11"
 VERSIONLOCK_PATH = Path("/etc/dnf/versionlock.toml")
 UPDATE_SOURCE_URL = (
     "https://github.com/WeeCragLinux/fedora-kwe-remix/"
     "releases/latest/download/remix-update.json"
 )
 UPDATE_PUBLIC_KEY_PATH = Path("/usr/share/fedora-kwe-remix/remix-update.pub")
+UEFI_KERNEL_CERT_PATH = Path("/usr/share/fedora-kwe-remix/uefi-kernel-signing.der")
 UPDATE_STATE_PATH = Path("/var/lib/fedora-kwe-remix/applied-update.json")
 MAX_MANIFEST_BYTES = 256 * 1024
 MAX_SIGNATURE_BYTES = 64 * 1024
@@ -533,6 +536,70 @@ def _restore_previous_versionlock(previous: str | None) -> None:
     _write_versionlock(previous)
 
 
+def secure_boot_enabled() -> bool | None:
+    """Return True/False for firmware Secure Boot state, or None if unknown."""
+    mokutil = shutil.which("mokutil")
+    if not mokutil:
+        return None
+    proc = run([mokutil, "--sb-state"], capture=True, check=False)
+    output = ((proc.stdout or "") + "\n" + (proc.stderr or "")).lower()
+    if "secureboot enabled" in output:
+        return True
+    if "secureboot disabled" in output:
+        return False
+    return None
+
+
+def kernel_cert_enrolled(path: Path = UEFI_KERNEL_CERT_PATH) -> bool | None:
+    """Return True/False for MOK enrollment, or None if mokutil is unavailable."""
+    mokutil = shutil.which("mokutil")
+    if not mokutil or not path.is_file():
+        return None
+    proc = run([mokutil, "--test-key", str(path)], capture=True, check=False)
+    return proc.returncode == 0
+
+
+def queue_kernel_cert_enrollment(cert_path: Path, password: str | None) -> None:
+    """Queue the Universal Blue kernel certificate for MokManager enrollment."""
+    require_root()
+    mokutil = shutil.which("mokutil")
+    if not mokutil:
+        raise RemixError("mokutil is not installed; cannot enroll the kernel certificate")
+    if not cert_path.is_file():
+        raise RemixError(f"kernel signing certificate is missing: {cert_path}")
+    if secure_boot_enabled() is None:
+        raise RemixError("UEFI Secure Boot variables are not available on this system")
+    if kernel_cert_enrolled(cert_path):
+        info("Universal Blue kernel certificate is already enrolled")
+        return
+    if password is None:
+        run([mokutil, "--import", str(cert_path)])
+    else:
+        generated = run(
+            [mokutil, f"--generate-hash={password}"], capture=True
+        )
+        password_hash = (generated.stdout or "").strip()
+        if not password_hash.startswith("$"):
+            raise RemixError("mokutil did not generate a usable password hash")
+        fd, hash_name = tempfile.mkstemp(prefix="kwe-mok-hash-")
+        hash_path = Path(hash_name)
+        try:
+            with os.fdopen(fd, "w", encoding="utf-8") as stream:
+                stream.write(password_hash + "\n")
+            os.chmod(hash_path, 0o600)
+            run([mokutil, "--import", str(cert_path), "--hash-file", str(hash_path)])
+        finally:
+            hash_path.unlink(missing_ok=True)
+    info("Universal Blue kernel certificate queued for MOK enrollment.")
+    info("Reboot and complete MokManager enrollment before enabling Secure Boot.")
+
+
+def refresh_default_kernel() -> None:
+    guard = Path("/usr/libexec/fedora-kwe-remix/ensure-ogc-default")
+    if guard.is_file():
+        run([str(guard)], check=False)
+
+
 def _rpm_identity(path: Path) -> tuple[str, str, str]:
     proc = run(
         ["rpm", "-qp", "--qf", "%{NAME}\t%{EVR}\t%{ARCH}", str(path)],
@@ -621,6 +688,7 @@ def perform_remix_update(
             warn(f"installed packages but could not reapply version locks: {exc}")
             raise
         write_applied_state(manifest, state_path)
+        refresh_default_kernel()
         info(f"Applied remix update sequence {sequence}:")
         for entry in selected:
             info(f"  {entry['name']}-{entry['evr']}")
@@ -666,6 +734,7 @@ def command_update(_args: argparse.Namespace) -> int:
         info("Remix update applied. Reboot if kernel or system packages changed.")
     else:
         info("No remix package changes applied.")
+    refresh_default_kernel()
     info("Update run complete. Reboot if DNF installed a new stock kernel.")
     return 0
 
@@ -680,6 +749,22 @@ def command_status() -> int:
         default_kernel = (proc.stdout or "").strip()
         if proc.returncode == 0 and default_kernel.startswith("/boot/vmlinuz-"):
             print(f"Default GRUB kernel: {default_kernel}")
+
+    sb_state = secure_boot_enabled()
+    print(
+        "Secure Boot: "
+        + ("enabled" if sb_state is True else "disabled" if sb_state is False else "unavailable/unknown")
+    )
+    print(
+        "Kernel signing certificate: "
+        + ("installed" if UEFI_KERNEL_CERT_PATH.is_file() else "missing")
+        + f" ({UEFI_KERNEL_CERT_PATH})"
+    )
+    enrolled = kernel_cert_enrolled()
+    print(
+        "Kernel certificate MOK enrollment: "
+        + ("enrolled" if enrolled is True else "not enrolled" if enrolled is False else "unknown")
+    )
 
     ogc_entries = sorted(
         (
@@ -746,6 +831,28 @@ def command_kernel_update() -> int:
     return 0
 
 
+def command_secureboot_status(_args: argparse.Namespace) -> int:
+    sb_state = secure_boot_enabled()
+    print(
+        "Secure Boot: "
+        + ("enabled" if sb_state is True else "disabled" if sb_state is False else "unavailable/unknown")
+    )
+    print(f"Kernel signing certificate: {UEFI_KERNEL_CERT_PATH}")
+    print("Certificate file: " + ("present" if UEFI_KERNEL_CERT_PATH.is_file() else "missing"))
+    enrolled = kernel_cert_enrolled()
+    print(
+        "MOK enrollment: "
+        + ("enrolled" if enrolled is True else "not enrolled" if enrolled is False else "unknown")
+    )
+    print(f"Running kernel: {os.uname().release}")
+    return 0
+
+
+def command_secureboot_enroll(args: argparse.Namespace) -> int:
+    queue_kernel_cert_enrollment(UEFI_KERNEL_CERT_PATH, args.password)
+    return 0
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="remixctl",
@@ -786,6 +893,23 @@ def build_parser() -> argparse.ArgumentParser:
         help="show how kernel-ogc updates are delivered",
     )
     kupdate.set_defaults(func=lambda _args: command_kernel_update())
+
+    secureboot = subparsers.add_parser(
+        "secureboot", help="inspect or enroll the Universal Blue kernel signing key"
+    )
+    secureboot_sub = secureboot.add_subparsers(dest="secureboot_command", required=True)
+    sbstatus = secureboot_sub.add_parser(
+        "status", help="show Secure Boot and MOK enrollment state"
+    )
+    sbstatus.set_defaults(func=command_secureboot_status)
+    sbenroll = secureboot_sub.add_parser(
+        "enroll", help="queue Universal Blue certificate enrollment through MokManager"
+    )
+    sbenroll.add_argument(
+        "--password",
+        help="one-time MokManager password (used by non-interactive installer setup)",
+    )
+    sbenroll.set_defaults(func=command_secureboot_enroll)
 
     return parser
 

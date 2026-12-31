@@ -26,7 +26,8 @@ jobs:
             ninja-build gcc-c++ \
             gtk4-devel gtkmm4.0-devel libadwaita-devel glib2-devel \
             glibmm2.68-devel json-glib-devel pkgconf-pkg-config \
-            desktop-file-utils appstream xorg-x11-server-Xvfb minisign python3
+            desktop-file-utils appstream xorg-x11-server-Xvfb minisign python3 \
+            sbsigntools mokutil openssl
           mkdir -p /run
           touch /run/.containerenv /etc/fedora-kwe-remix-devbox
 
